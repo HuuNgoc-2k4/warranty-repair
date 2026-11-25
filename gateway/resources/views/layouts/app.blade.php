@@ -7,6 +7,7 @@
     <title>@hasSection('title')@yield('title') · @endif Bảo hành &amp; sửa chữa</title>
     <link rel="stylesheet" href="{{ asset('antam/workspace.css') }}">
     <link rel="stylesheet" href="{{ asset('antam/sidebar.css') }}">
+    @stack('styles')
 </head>
 <body>
 <a class="skip" href="#content">Đến nội dung chính</a>

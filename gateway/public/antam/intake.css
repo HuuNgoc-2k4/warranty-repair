@@ -1,0 +1,45 @@
+.intake {--rule: #eadfd3; --soft: #fff2df; max-width: 1120px; margin: 0 auto 2rem}
+.intake [hidden] {display:none}
+.intake-back {display:inline-flex; align-items:center; min-height:44px; text-decoration:none; color:#785f50}
+.intake h1 {margin:10px 0 30px; font-size:clamp(2.4rem,4.5vw,4.25rem); line-height:1.12}
+.intake h1 em {color:#ac4623; font-style:normal}
+#intake-form {display:grid; grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr); gap:clamp(16px,2.2vw,32px); align-items:start}
+.intake-editor {border:1px solid var(--rule); border-radius:22px; background:#fffefa; box-shadow:0 12px 40px #50301609; overflow:hidden}
+.intake-steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:16px; gap:4px; background:#f9f2e9; border-bottom:1px solid var(--rule)}
+.intake-steps button {border:0; color:#65564b; background:transparent; font-size:.88rem; padding:6px; gap:6px}
+.intake-steps button[aria-current] {background:#fff; color:var(--accent); box-shadow:0 2px 8px #56341b13}
+.intake-steps span {border:1px solid #d9c8b8; border-radius:50%; width:24px; height:24px; display:grid; place-items:center; flex:none}
+.intake-steps [aria-current] span {background:var(--accent); color:white; border-color:var(--accent)}
+.intake-step {padding:clamp(20px,2.5vw,34px)}
+.intake-step h2 {font-size:clamp(1.45rem,2vw,1.9rem); font-weight:850}
+.step-help {color:var(--muted); margin:5px 0 20px}
+.intake-step label {margin:20px 0 6px}
+.intake-step :is(input,textarea,select) {background:white; min-height:48px; border-color:#cdbdaf; padding:11px 14px}
+.intake-step textarea {display:block}
+.intake-step :is(input,textarea,select):focus {border-color:var(--accent); outline:3px solid #f8dbc8; outline-offset:0}
+.intake-controls {padding:18px clamp(20px,2.5vw,34px); border-top:1px solid var(--rule); display:flex; align-items:center; justify-content:flex-end; gap:10px}
+.intake-controls .primary {padding-inline:26px}
+.intake-controls #previous-step {margin-right:auto}
+.demo-options {margin-top:20px}
+.demo-options summary {cursor:pointer; color:var(--muted); padding:10px 0; font-weight:650}
+.receipt {border-radius:20px 20px 0 0; position:relative; background:#fffdf7; box-shadow:0 12px 30px #62341112}
+.receipt-art {border-radius:20px 20px 0 0; overflow:hidden; display:grid; place-items:center; background:radial-gradient(ellipse at center,#fff5dc,#ffd5a3); height:145px}
+.receipt-art img {height:100%; width:78%; object-fit:contain; min-height:0; mix-blend-mode:multiply; mask-image:radial-gradient(ellipse,black 52%,transparent 79%)}
+.receipt-sheet {padding:22px; border:1px solid var(--rule); border-top:0; border-bottom:0}
+.receipt-heading {display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px dashed #cfb99e}
+.receipt-heading h2 {font-size:1.24rem}
+.receipt-heading span {font-size:.78rem; font-weight:750; background:#f8eaca; border-radius:20px; padding:3px 9px; color:#6f4d1d}
+.receipt dl>div {display:grid; grid-template-columns: 5rem 1fr; gap:8px; padding-top:10px; font-size:.91rem}
+.receipt dd {text-align:right}
+.receipt-issue {border-top:1px dashed #cfb99e; margin-top:15px; padding-top:12px; font-size:.91rem}
+.receipt-issue p {overflow-wrap:anywhere; white-space:pre-line}
+.receipt::after {content:""; position:absolute; inset:100% 0 auto; height:8px; background:linear-gradient(135deg,#fffdf7 25%,transparent 25%) -8px 0/16px 16px,linear-gradient(225deg,#fffdf7 25%,transparent 25%) -8px 0/16px 16px}
+@media (min-width:901px) and (max-width:1100px), (max-width:720px) {
+    #intake-form {grid-template-columns:1fr}
+    .receipt-art {height:110px}
+}
+@media(max-width:480px) {
+    .intake-steps {padding:8px 4px}
+    .intake-steps button {flex-direction:column; font-size:.8rem}
+    .intake h1 {margin-bottom:20px}
+}
