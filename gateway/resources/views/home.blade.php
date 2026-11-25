@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#fffaf2">
     <title>Bảo hành &amp; sửa chữa · Bảo hành thiết bị máy tính</title>
     <link rel="stylesheet" href="/antam/home.css">
+    <link rel="stylesheet" href="{{ asset('antam/sidebar.css') }}">
 </head>
 <body id="dau-trang">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -19,11 +20,7 @@
     <symbol id="spark" viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></symbol>
 </svg>
 <a class="skip" href="#main">Đến nội dung chính</a>
-<header><div class="wrap bar">
-    <a class="brand" href="#dau-trang"><span class="brandmark"><svg aria-hidden="true"><use href="#shield"/></svg></span>Bảo hành <span class="brand-accent">&amp; sửa chữa</span></a>
-    <nav aria-label="Điều hướng chính"><a class="selected" href="#dau-trang">Trang chủ</a><a href="#dich-vu">Dịch vụ</a><a href="#quy-trinh">Quy trình</a><a href="#hoi-dap">Hỏi đáp</a></nav>
-    <a class="account" href="/tickets"><svg aria-hidden="true"><use href="#user"/></svg>@auth Quản lý phiếu @else Đăng nhập @endauth</a>
-</div></header>
+@include('partials.sidebar')
 <main id="main">
 <section class="hero"><div class="wrap hero-grid">
     <div class="intro"><div class="tag"><svg aria-hidden="true"><use href="#shield"/></svg> Bảo hành thiết bị máy tính</div>
