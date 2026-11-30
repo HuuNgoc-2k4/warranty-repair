@@ -4,6 +4,8 @@ namespace App\Clients;
 
 use App\Exceptions\ServiceException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -30,6 +32,64 @@ class ServiceGateway
     public function parts(): array
     {
         return $this->call('inventory', 'GET', '/parts')['data'];
+    }
+
+    /**
+     * @param int $id
+     * @return array
+     */
+    public function part(int $id): array
+    {
+        return $this->call('inventory', 'GET', "/parts/{$id}")['data'];
+    }
+
+    /**
+     * @param array $data
+     * @param UploadedFile|null $image
+     * @return array
+     */
+    public function createPart(array $data, ?UploadedFile $image = null): array
+    {
+        return $this->call('inventory', 'POST', '/parts', $data, [], $image ? ['image' => $image] : [])['data'];
+    }
+
+    /**
+     * Multipart không gửi được bằng PUT (PHP không parse), nên khi có ảnh dùng POST kèm _method=PUT.
+     *
+     * @param int $id
+     * @param array $data
+     * @param UploadedFile|null $image
+     * @return array
+     */
+    public function updatePart(int $id, array $data, ?UploadedFile $image = null): array
+    {
+        if ($image) {
+            return $this->call('inventory', 'POST', "/parts/{$id}", $data + ['_method' => 'PUT'], [], ['image' => $image])['data'];
+        }
+
+        return $this->call('inventory', 'PUT', "/parts/{$id}", $data)['data'];
+    }
+
+    /**
+     * Lấy byte ảnh linh kiện từ Inventory để gateway phục vụ lại cho trình duyệt.
+     *
+     * @param int $id
+     * @return array{body: string, type: string}
+     */
+    public function partImage(int $id): array
+    {
+        $response = $this->send('inventory', 'GET', "/parts/{$id}/image");
+
+        return ['body' => $response->body(), 'type' => (string) $response->header('Content-Type')];
+    }
+
+    /**
+     * @param int $id
+     * @return array
+     */
+    public function deletePart(int $id): array
+    {
+        return $this->call('inventory', 'DELETE', "/parts/{$id}")['data'];
     }
 
     /**
@@ -102,25 +162,57 @@ class ServiceGateway
     }
 
     /**
-     * Gọi một dịch vụ kèm X-Service-Key.
+     * Gọi một dịch vụ kèm X-Service-Key và đọc kết quả JSON.
      *
      * @param string $service warranty | repair | inventory
      * @param string $method
      * @param string $path
      * @param array $data
      * @param array $headers
+     * @param array<string, UploadedFile> $files Có file thì gửi multipart (null trong $data thành chuỗi rỗng)
      * @return array{status: int, message: string|null, data: array}
      * @throws ServiceException
      */
-    protected function call(string $service, string $method, string $path, array $data = [], array $headers = []): array
+    protected function call(string $service, string $method, string $path, array $data = [], array $headers = [], array $files = []): array
+    {
+        $response = $this->send($service, $method, $path, $data, $headers, $files);
+
+        return [
+            'status' => $response->status(),
+            'message' => $response->json('message'),
+            'data' => (array) $response->json('data', [])
+        ];
+    }
+
+    /**
+     * Gửi request tới một dịch vụ; mất kết nối hoặc phản hồi lỗi thì ném ServiceException.
+     *
+     * @param string $service
+     * @param string $method
+     * @param string $path
+     * @param array $data
+     * @param array $headers
+     * @param array<string, UploadedFile> $files
+     * @return Response
+     * @throws ServiceException
+     */
+    protected function send(string $service, string $method, string $path, array $data = [], array $headers = [], array $files = []): Response
     {
         try {
-            $response = Http::baseUrl((string) config("services.{$service}_url"))
+            $request = Http::baseUrl((string) config("services.{$service}_url"))
                 ->withHeaders(['X-Service-Key' => (string) config('services.service_key')] + $headers)
                 ->acceptJson()
                 ->timeout(self::TIMEOUT_SECONDS)
-                ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
-                ->send($method, $path, $method === 'GET' ? ['query' => $data] : ['json' => $data]);
+                ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS);
+            foreach ($files as $name => $file) {
+                $request->attach($name, (string) file_get_contents($file->getRealPath()), $file->getClientOriginalName());
+            }
+            $options = match (true) {
+                $method === 'GET' => ['query' => $data],
+                (bool) $files => ['multipart' => array_map(fn ($name, $value) => ['name' => $name, 'contents' => (string) $value], array_keys($data), $data)],
+                default => ['json' => $data]
+            };
+            $response = $request->send($method, $path, $options);
         } catch (ConnectionException $e) {
             Log::warning("{$service} {$method} {$path} không kết nối được: {$e->getMessage()}");
             throw new ServiceException("Không kết nối được dịch vụ {$service}.", ServiceException::UNAVAILABLE, 503);
@@ -134,10 +226,6 @@ class ServiceGateway
             );
         }
 
-        return [
-            'status' => $response->status(),
-            'message' => $response->json('message'),
-            'data' => (array) $response->json('data', [])
-        ];
+        return $response;
     }
 }

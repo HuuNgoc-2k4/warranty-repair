@@ -233,8 +233,13 @@ class GatewayTest extends TestCase
      */
     public function test_inventory_page(): void
     {
-        Http::fake(['inventory.test/*' => Http::response(['data' => [['id' => 4, 'name' => 'Camera', 'available' => 0]]])]);
+        Http::fake(['inventory.test/*' => Http::response(['data' => [['id' => 4, 'name' => 'Camera', 'available' => 0, 'brand' => 'Sony', 'price' => 780000, 'type' => 'CAMERA', 'image' => null]]])]);
 
-        $this->actingAs($this->makeUser())->get('/inventory')->assertOk()->assertSee('Camera');
+        $this->actingAs($this->makeUser())->get('/inventory')->assertOk()
+            ->assertSee('Camera')
+            ->assertSee('Sony')
+            ->assertSee('780.000 ₫')
+            ->assertSee('images/parts/camera.svg', false)
+            ->assertSee('Hết hàng');
     }
 }
