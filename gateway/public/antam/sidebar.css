@@ -1,0 +1,34 @@
+:root {--sidebar-width: 14.5rem; --rail-accent: #e6f4a0; --rail-line: #486159}
+body {padding-left: var(--sidebar-width)}
+.site-rail {position: fixed; inset: 0 auto 0 0; margin: 0; width: var(--sidebar-width); max-width: 100%; height: 100%; max-height: 100%; padding: 0; border: 0; border-right: 1px solid var(--rail-line); color: #f3f5e9; background: #19332e; z-index: 2}
+.site-rail:not([open]) {display: none}
+.rail-inner {min-height: 100%; display: flex; flex-direction: column; padding: 30px 18px 20px}
+.rail-brand {display: flex; align-items: center; gap: 12px; padding: 0 3px 24px; font-size: 1.32rem; line-height: 1.12; font-weight: 850; letter-spacing: -.035em; color: #f3f5e9; text-decoration: none}
+.rail-brand b,.rail-account small {display: block}
+.rail-brand b {color: var(--rail-accent)}
+.rail-logo {display: grid; place-items: center; background: #e6f4a0; color: #19332e; border-radius: 8px; width: 46px; height: 46px; flex: none}
+.rail-logo svg,.rail-links svg,.rail-toggle svg {width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round}
+.rail-logo svg {width: 30px; height: 30px}
+.rail-links {order: 0; display: grid; gap: 5px; justify-content: stretch; margin: 0; padding: 20px 0; border-top: 1px solid var(--rail-line)}
+.rail-links a {display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 10px 14px; color: #e0e9df; font-weight: 700; text-decoration: none; border-radius: 6px}
+.rail-links a:hover,.rail-links a[aria-current] {background: #334f46; color: var(--rail-accent)}
+.rail-account {margin-top: auto; padding-top: 18px; border-top: 1px solid var(--rail-line); overflow-wrap: anywhere}
+.rail-account small {color: #c9d4ca; margin-bottom: 10px}
+.rail-account a,.rail-account button,.rail-toggle,.rail-close {min-height: 44px; border-radius: 6px; border: 1px solid #648175; padding: 8px 14px; color: var(--rail-accent); background: #19332e; font: inherit; font-weight: 750; cursor: pointer}
+.rail-account a,.rail-account button {display: grid; place-items: center; width: 100%; text-decoration: none}
+.mobile-bar,.rail-toggle,.rail-close {display: none}
+@media(max-width: 900px) {
+    body {padding-left: 0}
+    .mobile-bar {display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#19332e;color:#f3f5e9}
+    .mobile-bar>a {display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:1.3rem;font-weight:900;text-decoration:none}
+    .rail-toggle {display: flex; align-items: center; gap: 8px; margin: 0}
+    .site-rail {width: min(19rem, 90vw)}
+    .site-rail::backdrop {background: rgb(48 34 25 / .38)}
+    .rail-close {display: grid; place-items: center; position: absolute; top: 24px; right: 14px; min-width: 44px; font-size: 1.5rem; line-height: 1}
+    .rail-brand {padding-right: 44px}
+    body:has(.site-rail:modal) {overflow: hidden}
+}
+
+.rail-brand small {display:block;font-size:.74rem;line-height:1.6;color:#cedbcf;letter-spacing:0}
+
+@media print {.mobile-bar {display:none}}

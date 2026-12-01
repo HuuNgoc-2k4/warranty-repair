@@ -1,0 +1,357 @@
+[
+ {
+  "name": "Màn hình",
+  "price": 1850000,
+  "type": "DISPLAY"
+ },
+ {
+  "name": "Pin",
+  "price": 450000,
+  "type": "POWER"
+ },
+ {
+  "name": "Mainboard",
+  "price": 2900000,
+  "type": "BOARD"
+ },
+ {
+  "name": "Camera",
+  "price": 780000,
+  "type": "CAMERA"
+ },
+ {
+  "name": "RAM DDR4 8GB",
+  "price": 890000,
+  "type": "RAM"
+ },
+ {
+  "name": "SSD NVMe 256GB",
+  "price": 1150000,
+  "type": "STORAGE"
+ },
+ {
+  "name": "HDD 1TB",
+  "price": 1350000,
+  "type": "STORAGE"
+ },
+ {
+  "name": "Bàn phím laptop",
+  "price": 420000,
+  "type": "INPUT"
+ },
+ {
+  "name": "Quạt tản nhiệt",
+  "price": 180000,
+  "type": "COOLING"
+ },
+ {
+  "name": "Sạc 65W",
+  "price": 560000,
+  "type": "POWER"
+ },
+ {
+  "name": "Loa",
+  "price": 150000,
+  "type": "AUDIO"
+ },
+ {
+  "name": "Cổng sạc Type-C",
+  "price": 95000,
+  "type": "IO"
+ },
+ {
+  "type": "LAPTOP",
+  "name": "Laptop văn phòng 14 inch",
+  "price": 12000000
+ },
+ {
+  "type": "WINDOWS",
+  "name": "Bản quyền Windows 11 Pro",
+  "price": 4000000
+ },
+ {
+  "type": "DESKTOP",
+  "name": "Bộ PC văn phòng",
+  "price": 8000000
+ },
+ {
+  "type": "AGENT_COMPUTER",
+  "name": "Bộ PC Agent Computer",
+  "price": 15000000
+ },
+ {
+  "type": "GAMING_GEAR",
+  "name": "Chuột gaming USB",
+  "price": 450000
+ },
+ {
+  "type": "BOARD",
+  "name": "Bo mạch chủ microATX",
+  "price": 1950000
+ },
+ {
+  "type": "POWER",
+  "name": "Pin CMOS CR2032",
+  "price": 20000
+ },
+ {
+  "type": "POWER",
+  "name": "Sạc laptop đầu tròn 90 W",
+  "price": 420000
+ },
+ {
+  "type": "STORAGE",
+  "name": "SSD SATA 2.5 inch 512 GB",
+  "price": 850000
+ },
+ {
+  "type": "STORAGE",
+  "name": "HDD máy bàn 3.5 inch 2 TB",
+  "price": 1650000
+ },
+ {
+  "type": "DISPLAY",
+  "name": "Màn hình máy bàn IPS 24 inch",
+  "price": 2450000
+ },
+ {
+  "type": "CAMERA",
+  "name": "Webcam USB Full HD",
+  "price": 390000
+ },
+ {
+  "type": "ACCESSORY",
+  "name": "Hộp đựng ổ cứng USB 2.5 inch",
+  "price": 160000
+ },
+ {
+  "type": "CPU",
+  "name": "CPU máy bàn socket AM4",
+  "price": 1850000
+ },
+ {
+  "type": "CPU",
+  "name": "CPU máy bàn socket LGA1700",
+  "price": 2600000
+ },
+ {
+  "type": "GPU",
+  "name": "Card đồ họa PCIe 8 GB",
+  "price": 4200000
+ },
+ {
+  "type": "RAM",
+  "name": "RAM DDR5 DIMM 16 GB",
+  "price": 1250000
+ },
+ {
+  "type": "RAM",
+  "name": "RAM DDR5 SO-DIMM 16 GB",
+  "price": 1300000
+ },
+ {
+  "type": "RAM",
+  "name": "RAM DDR4 DIMM 8 GB",
+  "price": 490000
+ },
+ {
+  "type": "PSU",
+  "name": "Nguồn ATX 550 W",
+  "price": 950000
+ },
+ {
+  "type": "PSU",
+  "name": "Nguồn SFX 650 W",
+  "price": 1850000
+ },
+ {
+  "type": "COOLING",
+  "name": "Tản nhiệt khí CPU dạng tháp",
+  "price": 480000
+ },
+ {
+  "type": "COOLING",
+  "name": "Tản nhiệt nước AIO 240 mm",
+  "price": 1650000
+ },
+ {
+  "type": "COOLING",
+  "name": "Quạt thùng máy 120 mm",
+  "price": 120000
+ },
+ {
+  "type": "COOLING",
+  "name": "Cụm ống đồng tản nhiệt laptop",
+  "price": 450000
+ },
+ {
+  "type": "CHASSIS",
+  "name": "Vỏ máy bàn microATX",
+  "price": 650000
+ },
+ {
+  "type": "CHASSIS",
+  "name": "Cặp bản lề laptop",
+  "price": 180000
+ },
+ {
+  "type": "CHASSIS",
+  "name": "Nắp lưng màn hình laptop",
+  "price": 380000
+ },
+ {
+  "type": "CHASSIS",
+  "name": "Vỏ đáy laptop",
+  "price": 320000
+ },
+ {
+  "type": "CHASSIS",
+  "name": "Khung bàn phím laptop",
+  "price": 350000
+ },
+ {
+  "type": "NETWORK",
+  "name": "Card Wi-Fi và Bluetooth M.2",
+  "price": 360000
+ },
+ {
+  "type": "NETWORK",
+  "name": "Card mạng Ethernet PCIe",
+  "price": 290000
+ },
+ {
+  "type": "NETWORK",
+  "name": "Bộ anten Wi-Fi laptop",
+  "price": 85000
+ },
+ {
+  "type": "AUDIO",
+  "name": "Micro tích hợp laptop",
+  "price": 95000
+ },
+ {
+  "type": "AUDIO",
+  "name": "Card âm thanh USB",
+  "price": 170000
+ },
+ {
+  "type": "AUDIO",
+  "name": "Tai nghe có micro",
+  "price": 320000
+ },
+ {
+  "type": "INPUT",
+  "name": "Touchpad laptop",
+  "price": 310000
+ },
+ {
+  "type": "INPUT",
+  "name": "Chuột quang USB",
+  "price": 110000
+ },
+ {
+  "type": "INPUT",
+  "name": "Bàn phím USB",
+  "price": 190000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp màn hình laptop eDP",
+  "price": 160000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp dữ liệu SATA",
+  "price": 35000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp HDMI",
+  "price": 95000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp DisplayPort",
+  "price": 130000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp phím mềm laptop",
+  "price": 65000
+ },
+ {
+  "type": "CABLE",
+  "name": "Cáp nguồn CPU EPS 8 pin",
+  "price": 95000
+ },
+ {
+  "type": "IO",
+  "name": "Bo cổng USB laptop",
+  "price": 240000
+ },
+ {
+  "type": "IO",
+  "name": "Jack nguồn DC laptop",
+  "price": 85000
+ },
+ {
+  "type": "IO",
+  "name": "Bo nút nguồn laptop",
+  "price": 140000
+ },
+ {
+  "type": "IO",
+  "name": "Bộ cổng USB mặt trước thùng máy",
+  "price": 150000
+ },
+ {
+  "type": "EXPANSION",
+  "name": "Card mở rộng USB PCIe",
+  "price": 390000
+ },
+ {
+  "type": "EXPANSION",
+  "name": "Card chuyển M.2 NVMe sang PCIe",
+  "price": 145000
+ },
+ {
+  "type": "EXPANSION",
+  "name": "Dock USB-C đa cổng",
+  "price": 650000
+ },
+ {
+  "type": "OPTICAL",
+  "name": "Ổ DVD-RW SATA",
+  "price": 280000
+ },
+ {
+  "type": "OPTICAL",
+  "name": "Đầu đọc thẻ SD USB",
+  "price": 125000
+ },
+ {
+  "type": "MOUNTING",
+  "name": "Bộ ốc và chân đế bo mạch chủ",
+  "price": 55000
+ },
+ {
+  "type": "MOUNTING",
+  "name": "Khay gắn ổ 2.5 inch",
+  "price": 75000
+ },
+ {
+  "type": "MOUNTING",
+  "name": "Vít cố định SSD M.2",
+  "price": 15000
+ },
+ {
+  "type": "THERMAL",
+  "name": "Keo tản nhiệt CPU",
+  "price": 95000
+ },
+ {
+  "type": "THERMAL",
+  "name": "Miếng đệm dẫn nhiệt 1 mm",
+  "price": 65000
+ }
+]

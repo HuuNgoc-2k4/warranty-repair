@@ -2,47 +2,64 @@
 @extends('layouts.app')
 @section('title', 'Kho linh kiện')
 @section('content')
-    <div class="flex flex-wrap items-center gap-2 mb-4">
-        <h1 class="text-xl font-semibold">Tồn kho linh kiện</h1>
+    <section class="ticket-hero"><div><h1>Kho linh kiện</h1><p>Kiểm tra số lượng còn lại trước khi tiếp nhận thiết bị.</p></div>
         @can('inventory.manage')
-            <a href="{{ route('inventory.create') }}" class="ml-auto inline-flex items-center min-h-11 px-4 rounded bg-indigo-600 text-white hover:bg-indigo-700">Thêm linh kiện</a>
+            <a class="btn primary" href="{{ route('inventory.create') }}">Thêm linh kiện</a>
         @endcan
-    </div>
-    <div class="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        @forelse ($parts as $part)
-            <div class="bg-white rounded-lg shadow overflow-hidden flex flex-col min-w-0">
-                <img src="{{ PartType::imageUrl($part) }}" alt="{{ $part['name'] }}" loading="lazy" class="w-full max-w-full aspect-square object-cover bg-gray-100">
-                <div class="p-3 flex flex-col gap-1 flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                        <h2 class="font-medium break-words min-w-0">{{ $part['name'] }}</h2>
-                        <span class="text-xs text-gray-500 shrink-0">#{{ $part['id'] }}</span>
-                    </div>
-                    <p class="text-sm text-gray-600 break-words">{{ $part['brand'] ?? '—' }}@if ($typeLabel = PartType::tryFrom((string) ($part['type'] ?? ''))?->label()) · {{ $typeLabel }}@endif</p>
-                    @if (!empty($part['description']))
-                        <p class="text-xs text-gray-500 break-words">{{ $part['description'] }}</p>
-                    @endif
-                    <div class="mt-auto pt-2 flex items-center justify-between gap-2">
-                        <span class="font-semibold">{{ number_format($part['price'] ?? 0, 0, ',', '.') }} ₫</span>
-                        @if ($part['available'] === 0)
-                            <span class="text-sm text-red-600 font-medium">Hết hàng</span>
-                        @else
-                            <span class="text-sm text-gray-600">Còn {{ $part['available'] }}</span>
-                        @endif
-                    </div>
+    </section>
+    <form class="catalog-tools" method="get" action="{{ route('inventory.index') }}" id="catalog-filter">
+        <div class="list-tools">
+            <label class="search-box">Tìm linh kiện
+                <input type="search" name="q" value="{{ $query }}" placeholder="Mã hoặc tên linh kiện">
+            </label>
+            <label>Tình trạng kho
+                <select name="stock"><option value="">Tất cả linh kiện</option><option value="available" @selected($stock === 'available')>Còn hàng</option><option value="empty" @selected($stock === 'empty')>Hết hàng</option></select>
+            </label>
+            <button type="submit">Tìm</button>
+        </div>
+        <input type="hidden" name="category" value="{{ $category }}">
+        <div class="category-strip" role="group" aria-label="Lọc theo loại linh kiện">
+            @foreach (['' => [], ...PartType::QUICK_FILTERS] as $label => $types)
+                <button type="submit" name="category" value="{{ $label }}" aria-pressed="{{ $category === $label ? 'true' : 'false' }}">{{ $label ?: 'Tất cả' }}</button>
+            @endforeach
+        </div>
+    </form>
+    <section id="catalog-results" aria-label="Sản phẩm">
+        <div class="catalog-summary"><p role="status">{{ number_format($products->total(), 0, ',', '.') }} sản phẩm</p>
+            @if ($query !== '' || $stock || $category)<a href="{{ route('inventory.index') }}">Xóa bộ lọc</a>@endif
+        </div>
+        <div class="product-grid">
+            @foreach ($products as $part)
+                <article class="product-card">
+                    <img src="{{ PartType::imageUrl($part) }}" alt="" width="200" height="160" loading="lazy">
+                    <small>{{ $part['brand'] ?? PartType::tryFrom($part['type'] ?? '')?->label() }} · #{{ $part['id'] }}</small>
+                    <h2>{{ $part['name'] }}</h2>
+                    <strong class="product-price">{{ !empty($part['kcc_id']) && !$part['price'] ? 'Liên hệ' : number_format($part['price'] ?? 0, 0, ',', '.').' ₫' }}</strong>
+                    <span class="product-stock {{ $part['available'] > 0 ? '' : 'depleted' }}">{{ $part['available'] > 0 ? 'Còn hàng · '.$part['available'] : 'Hết hàng' }}</span>
+                    @if (!empty($part['description']))<details><summary>Mô tả</summary><p>{{ $part['description'] }}</p></details>@endif
                     @can('inventory.manage')
-                        <div class="flex gap-2 pt-2">
-                            <a href="{{ route('inventory.edit', $part['id']) }}" class="flex-1 inline-flex items-center justify-center min-h-11 rounded border border-gray-300 hover:bg-gray-100 text-sm">Sửa</a>
-                            <form method="POST" action="{{ route('inventory.destroy', $part['id']) }}" class="flex-1" onsubmit="return confirm('Xoá linh kiện {{ e($part['name']) }} khỏi danh mục? Các phiếu đang dùng linh kiện này không bị ảnh hưởng.')">
+                        <div class="actions">
+                            <a class="btn" href="{{ route('inventory.edit', $part['id']) }}">Sửa</a>
+                            <form method="POST" action="{{ route('inventory.destroy', $part['id']) }}" onsubmit="return confirm('Xoá linh kiện này khỏi danh mục? Các phiếu đang dùng linh kiện này không bị ảnh hưởng.')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="w-full min-h-11 rounded border border-red-300 text-red-700 hover:bg-red-50 text-sm">Xoá</button>
+                                <button class="danger">Xoá</button>
                             </form>
                         </div>
                     @endcan
-                </div>
-            </div>
-        @empty
-            <p class="col-span-full text-center text-gray-500 py-6">Không có dữ liệu.</p>
-        @endforelse
-    </div>
+                </article>
+            @endforeach
+        </div>
+        @if ($products->isEmpty())<p class="empty">{{ session('error') ? 'Chưa tải được tồn kho.' : 'Không có sản phẩm phù hợp.' }}</p>@endif
+        @if ($products->hasPages())
+            <nav class="catalog-pages" aria-label="Trang sản phẩm">
+                @if (!$products->onFirstPage())<a class="btn" href="{{ $products->previousPageUrl() }}">Trang trước</a>@endif
+                <span>Trang {{ $products->currentPage() }} / {{ $products->lastPage() }}</span>
+                @if ($products->hasMorePages())<a class="btn" href="{{ $products->nextPageUrl() }}">Trang sau</a>@endif
+            </nav>
+        @endif
+    </section>
 @endsection
+@push('scripts')
+<script src="{{ asset('antam/catalog.js') }}" defer></script>
+@endpush
