@@ -182,7 +182,8 @@ class InventoryApiTest extends TestCase
         $this->makePart(3);
         $this->makePart(0);
 
-        $this->getJson('/parts', $this->serviceHeaders())->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/parts', $this->serviceHeaders())->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonStructure(['data' => [['id', 'name', 'available', 'type', 'brand', 'price', 'image', 'description']]]);
         $this->assertSame(2, Part::query()->count());
     }
 }

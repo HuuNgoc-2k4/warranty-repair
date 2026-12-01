@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Part extends Model
 {
-    protected $fillable = ['name', 'available'];
+    protected $fillable = ['name', 'available', 'type', 'brand', 'price', 'image', 'description', 'is_active'];
 
     /**
      * @return HasMany

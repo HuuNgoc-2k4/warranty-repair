@@ -4,15 +4,30 @@ namespace App\Services;
 
 use App\Enums\ReservationStatus;
 use App\Exceptions\BusinessException;
+use App\Models\Part;
 use App\Models\Reservation;
 use App\Repositories\PartRepository;
 use App\Repositories\ReservationRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryService
 {
+    /**
+     * Thư mục (trên disk part_images) chứa ảnh linh kiện.
+     */
+    protected const IMAGE_DIR = 'parts';
+
+    /**
+     * Ảnh đổi hiếm khi đổi nội dung dưới cùng một URL (gateway gắn ?v=tên-file), nên cache được lâu.
+     */
+    protected const IMAGE_CACHE_SECONDS = 86400;
+
     /**
      * @param PartRepository $parts
      * @param ReservationRepository $reservations
@@ -29,6 +44,159 @@ class InventoryService
     public function listParts(): Collection
     {
         return $this->parts->all();
+    }
+
+    /**
+     * @param int $id
+     * @return Part
+     * @throws BusinessException
+     */
+    public function findPart(int $id): Part
+    {
+        $part = $this->parts->findActive($id);
+        if (!$part) {
+            throw new BusinessException('Linh kiện không tồn tại.', 'part_not_found', 404);
+        }
+
+        return $part;
+    }
+
+    /**
+     * Thêm linh kiện mới; tên đã có thì báo trùng (gửi lại không tạo bản thứ hai).
+     *
+     * @param array $data name, available và thông tin danh mục
+     * @param UploadedFile|null $image Ảnh tải lên, null thì để trống (giao diện dùng ảnh mẫu)
+     * @return Part
+     * @throws BusinessException
+     */
+    public function createPart(array $data, ?UploadedFile $image = null): Part
+    {
+        $path = $image ? $this->storeImage($image) : null;
+
+        try {
+            return $this->parts->create($data + ['image' => $path]);
+        } catch (UniqueConstraintViolationException) {
+            $this->deleteImage($path);
+            throw $this->duplicateName();
+        } catch (\Throwable $e) {
+            $this->deleteImage($path);
+            throw $e;
+        }
+    }
+
+    /**
+     * Sửa thông tin linh kiện; stock_delta (nếu có) cộng/trừ kho nguyên tử cùng giao dịch,
+     * không ghi đè số tồn tuyệt đối để khỏi lệch với lượt giữ đang chạy.
+     * Ảnh mới thay ảnh cũ, resetImage bỏ ảnh về trạng thái trống; không truyền gì thì giữ nguyên.
+     *
+     * @param int $id
+     * @param array $data thông tin danh mục, có thể kèm stock_delta
+     * @param UploadedFile|null $image
+     * @param bool $resetImage
+     * @return Part
+     * @throws BusinessException
+     */
+    public function updatePart(int $id, array $data, ?UploadedFile $image = null, bool $resetImage = false): Part
+    {
+        $delta = (int) ($data['stock_delta'] ?? 0);
+        unset($data['stock_delta']);
+        $part = $this->findPart($id);
+        $oldImage = $part->image;
+
+        $newImage = $image ? $this->storeImage($image) : null;
+        $imageChanged = $newImage !== null || $resetImage;
+        if ($imageChanged) {
+            $data['image'] = $newImage;
+        }
+
+        try {
+            $updated = DB::transaction(function () use ($part, $data, $delta) {
+                $part->update($data);
+                if ($delta > 0) {
+                    $this->parts->increment($part->id, $delta);
+                } elseif ($delta < 0 && !$this->parts->decrementIfAvailable($part->id, -$delta)) {
+                    throw new BusinessException('Không thể giảm quá số lượng còn trong kho.', 'out_of_stock', 409);
+                }
+
+                return $part->refresh();
+            });
+        } catch (UniqueConstraintViolationException) {
+            $this->deleteImage($newImage);
+            throw $this->duplicateName();
+        } catch (\Throwable $e) {
+            $this->deleteImage($newImage);
+            throw $e;
+        }
+
+        // Chỉ xoá byte ảnh cũ sau khi đã ghi DB thành công, tránh mất ảnh khi giao dịch hỏng
+        if ($imageChanged) {
+            $this->deleteImage($oldImage);
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Trả byte ảnh của linh kiện (phục vụ có kiểm soát qua X-Service-Key, không để file trong public/).
+     *
+     * @param int $id
+     * @return StreamedResponse
+     * @throws BusinessException
+     */
+    public function imageResponse(int $id): StreamedResponse
+    {
+        $path = $this->findPart($id)->image;
+        $disk = Storage::disk(config('filesystems.part_images'));
+        if (!$path || !$disk->exists($path)) {
+            throw new BusinessException('Linh kiện chưa có ảnh.', 'image_not_found', 404);
+        }
+
+        return $disk->response($path, null, ['Cache-Control' => 'private, max-age='.self::IMAGE_CACHE_SECONDS]);
+    }
+
+    /**
+     * Ẩn linh kiện khỏi danh mục (không xoá dòng); idempotent. Lượt giữ cũ vẫn trả/dùng được.
+     *
+     * @param int $id
+     * @return Part
+     * @throws BusinessException
+     */
+    public function deactivatePart(int $id): Part
+    {
+        $part = $this->findPart($id);
+        $part->update(['is_active' => false]);
+
+        return $part;
+    }
+
+    /**
+     * Lưu ảnh với tên ngẫu nhiên (không dùng tên người dùng đặt).
+     *
+     * @param UploadedFile $image
+     * @return string Đường dẫn trên disk part_images
+     */
+    protected function storeImage(UploadedFile $image): string
+    {
+        return $image->storeAs(self::IMAGE_DIR, Str::uuid().'.'.$image->extension(), config('filesystems.part_images'));
+    }
+
+    /**
+     * @param string|null $path
+     * @return void
+     */
+    protected function deleteImage(?string $path): void
+    {
+        if ($path) {
+            Storage::disk(config('filesystems.part_images'))->delete($path);
+        }
+    }
+
+    /**
+     * @return BusinessException
+     */
+    protected function duplicateName(): BusinessException
+    {
+        return new BusinessException('Tên linh kiện đã tồn tại.', 'part_exists', 409);
     }
 
     /**

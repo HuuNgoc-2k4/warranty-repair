@@ -46,7 +46,7 @@ flowchart LR
 | Warranty | `devices` | `serial` UNIQUE, `model`, `purchase_date`, `warranty_months` |
 | Repair | `tickets` | `serial`, `customer`, `phone`, `issue`, `in_warranty`, `status`, `part_id`, `qty`, `idempotency_key` UNIQUE, `request_hash`, `failure_reason` |
 | Repair | `ticket_events` | `ticket_id`, `from_status`, `to_status`, `note` (lịch sử đổi trạng thái) |
-| Inventory | `parts` | `name`, `available` |
+| Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active` |
 | Inventory | `reservations` | `ref` UNIQUE, `part_id`, `qty`, `status` (RESERVED / RELEASED / CONSUMED) |
 | Gateway | `users` | tài khoản nhân viên, cột `role` (`ADMIN` / `STAFF` / `TECHNICIAN`) |
 
@@ -80,7 +80,12 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 
 | Method | Đường dẫn | Kết quả |
 |---|---|---|
-| GET | `/parts` | Danh sách linh kiện và tồn kho |
+| GET | `/parts` | Danh sách linh kiện đang hoạt động: tồn kho, loại, hãng, giá, ảnh, mô tả |
+| GET | `/parts/{id}` | Một linh kiện; 404 `part_not_found` (kể cả đã xoá) |
+| POST | `/parts` | Thêm; body `{name, type, available, price, brand?, description?, image?}` (JSON, hoặc multipart khi kèm file `image`: jpg/png/webp ≤ 2 MB, không nhận SVG); 201; 409 `part_exists` nếu trùng tên (gửi lại không tạo bản thứ hai); 422 `validation_failed` |
+| GET | `/parts/{id}/image` | Trả ảnh đã tải lên (phục vụ qua API có `X-Service-Key`, file không nằm trong `public/`); 404 `image_not_found` nếu chưa có ảnh |
+| PUT | `/parts/{id}` | Sửa thông tin (kèm file `image` thì gửi POST + `_method=PUT` dạng multipart vì PHP không đọc multipart của PUT; ảnh mới thay và xoá ảnh cũ, `reset_image=1` bỏ ảnh, không gửi gì thì giữ nguyên); `stock_delta` (nguyên, âm/dương) cộng/trừ kho nguyên tử cùng giao dịch, không ghi đè số tuyệt đối; 409 `out_of_stock` nếu giảm quá số còn; 409 `part_exists` |
+| DELETE | `/parts/{id}` | "Xoá" = ẩn (`is_active=false`), không xoá dòng vì phiếu và lượt giữ còn tham chiếu; idempotent về kết quả (lần hai 404); linh kiện đã ẩn không nhận lượt giữ mới nhưng lượt giữ cũ vẫn trả/dùng được |
 | POST | `/reservations` | Body `{ref, part_id, qty}`; 201 giữ mới, 200 gửi lại cùng `ref`; 409 `out_of_stock`; 404 `part_not_found` |
 | GET | `/reservations/{ref}` | Tra lượt giữ; 404 `reservation_not_found` |
 | POST | `/reservations/{ref}/release` | Trả kho, idempotent; 409 `already_consumed` |
@@ -192,6 +197,9 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 | Hủy phiếu | Có | Có | Không |
 | Đổi trạng thái sửa chữa | Có | Không | Có |
 | Đối soát phiếu chờ | Có | Không | Không |
+| Thêm, sửa, xoá linh kiện, điều chỉnh tồn kho | Có | Không | Không |
+
+Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
 ## 7. Kiểm thử
 

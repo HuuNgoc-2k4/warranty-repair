@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Validators;
+
+use App\Enums\PartType;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class PartValidator
+{
+    /**
+     * Giới hạn số lượng một lần nhập/xuất để chặn nhập nhầm.
+     */
+    public const MAX_STOCK = 100000;
+
+    public const MAX_PRICE = 100000000;
+
+    public const MAX_IMAGE_KB = 2048;
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function storeValidator(array $input)
+    {
+        return Validator::make($input, $this->infoRules() + [
+            'available' => 'required|integer|min:0|max:'.self::MAX_STOCK
+        ], $this->messages());
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function updateValidator(array $input)
+    {
+        return Validator::make($input, $this->infoRules() + [
+            'stock_delta' => 'nullable|integer|between:-'.self::MAX_STOCK.','.self::MAX_STOCK
+        ], $this->messages());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function infoRules(): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'type' => ['required', Rule::in(array_column(PartType::cases(), 'value'))],
+            'brand' => 'nullable|string|max:255',
+            'price' => 'required|integer|min:0|max:'.self::MAX_PRICE,
+            // Không nhận SVG vì SVG có thể chứa script
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:'.self::MAX_IMAGE_KB,
+            'reset_image' => 'nullable|boolean',
+            'description' => 'nullable|string|max:255'
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'name.required' => 'Vui lòng nhập tên linh kiện.',
+            'type.required' => 'Vui lòng chọn loại linh kiện.',
+            'type.in' => 'Loại linh kiện không hợp lệ.',
+            'price.required' => 'Vui lòng nhập giá.',
+            'price.min' => 'Giá không được âm.',
+            'price.max' => 'Giá quá lớn.',
+            'image.image' => 'File tải lên phải là ảnh.',
+            'image.mimes' => 'Ảnh chỉ nhận định dạng jpg, png hoặc webp.',
+            'image.max' => 'Ảnh tối đa 2 MB.',
+            'image.uploaded' => 'Tải ảnh lên thất bại (có thể quá 2 MB).',
+            'available.required' => 'Vui lòng nhập số lượng ban đầu.',
+            'available.min' => 'Số lượng không được âm.',
+            'available.max' => 'Số lượng quá lớn.',
+            'stock_delta.integer' => 'Số lượng điều chỉnh phải là số nguyên.',
+            'stock_delta.between' => 'Số lượng điều chỉnh quá lớn.'
+        ];
+    }
+}

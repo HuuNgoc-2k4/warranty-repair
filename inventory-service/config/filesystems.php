@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Disk giữ ảnh linh kiện (riêng tư, chỉ phục vụ qua GET /parts/{id}/image); đổi sang s3 khi chạy nhiều instance
+    'part_images' => env('PART_IMAGES_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

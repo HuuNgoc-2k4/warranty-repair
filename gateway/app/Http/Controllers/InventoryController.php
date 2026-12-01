@@ -4,15 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Clients\ServiceGateway;
 use App\Exceptions\ServiceException;
+use App\Validators\PartValidator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class InventoryController extends Controller
 {
     /**
-     * @param ServiceGateway $services
+     * URL ảnh có ?v=tên-file nên đổi ảnh là đổi URL, cache được lâu.
      */
-    public function __construct(protected ServiceGateway $services)
-    {
+    protected const IMAGE_CACHE_SECONDS = 86400;
+
+    /**
+     * @param ServiceGateway $services
+     * @param PartValidator $partValidator
+     */
+    public function __construct(
+        protected ServiceGateway $services,
+        protected PartValidator $partValidator
+    ) {
     }
 
     /**
@@ -28,5 +41,109 @@ class InventoryController extends Controller
         }
 
         return view('inventory.index', ['parts' => $parts]);
+    }
+
+    /**
+     * @return View
+     */
+    public function create(): View
+    {
+        return view('inventory.form', ['part' => null]);
+    }
+
+    /**
+     * @param Request $request
+     * @return RedirectResponse
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        // 1. Validate dữ liệu
+        $input = $request->only(['name', 'type', 'brand', 'price', 'image', 'description', 'available']);
+        $validator = $this->partValidator->storeValidator($input);
+        if ($validator->fails()) {
+            return back()->withInput()->withErrors($validator);
+        }
+
+        // 2. Gọi Inventory tạo linh kiện (ảnh do Inventory lưu; không có ảnh thì để trống, giao diện dùng ảnh mẫu theo loại)
+        try {
+            $part = $this->services->createPart(Arr::except($input, ['image']), $request->file('image'));
+        } catch (ServiceException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        // 3. Phản hồi
+        return redirect()->route('inventory.index')->with('success', "Đã thêm linh kiện {$part['name']}.");
+    }
+
+    /**
+     * @param int $id
+     * @return View|RedirectResponse
+     */
+    public function edit(int $id): View|RedirectResponse
+    {
+        try {
+            $part = $this->services->part($id);
+        } catch (ServiceException $e) {
+            return redirect()->route('inventory.index')->with('error', $e->getMessage());
+        }
+
+        return view('inventory.form', ['part' => $part]);
+    }
+
+    /**
+     * @param Request $request
+     * @param int $id
+     * @return RedirectResponse
+     */
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        // 1. Validate dữ liệu
+        $input = $request->only(['name', 'type', 'brand', 'price', 'image', 'reset_image', 'description', 'stock_delta']);
+        $validator = $this->partValidator->updateValidator($input);
+        if ($validator->fails()) {
+            return back()->withInput()->withErrors($validator);
+        }
+
+        // 2. Gọi Inventory cập nhật: ảnh mới thay ảnh cũ, reset_image bỏ ảnh về ảnh mẫu, không chọn gì thì giữ nguyên
+        try {
+            $part = $this->services->updatePart($id, Arr::except($input, ['image']), $request->file('image'));
+        } catch (ServiceException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        // 3. Phản hồi
+        return redirect()->route('inventory.index')->with('success', "Đã cập nhật linh kiện {$part['name']}.");
+    }
+
+    /**
+     * @param int $id
+     * @return RedirectResponse
+     */
+    public function destroy(int $id): RedirectResponse
+    {
+        try {
+            $part = $this->services->deletePart($id);
+        } catch (ServiceException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('inventory.index')->with('success', "Đã xoá linh kiện {$part['name']} khỏi danh mục.");
+    }
+
+    /**
+     * Phục vụ ảnh linh kiện lấy từ Inventory (cần đăng nhập); chưa có ảnh thì 404 và giao diện dùng ảnh mẫu.
+     *
+     * @param int $id
+     * @return Response
+     */
+    public function image(int $id): Response
+    {
+        try {
+            $image = $this->services->partImage($id);
+        } catch (ServiceException) {
+            abort(404);
+        }
+
+        return response($image['body'], 200, ['Content-Type' => $image['type'], 'Cache-Control' => 'private, max-age='.self::IMAGE_CACHE_SECONDS]);
     }
 }

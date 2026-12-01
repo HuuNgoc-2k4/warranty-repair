@@ -36,6 +36,14 @@
     {
       "key": "ref",
       "value": ""
+    },
+    {
+      "key": "part_id",
+      "value": ""
+    },
+    {
+      "key": "part_name",
+      "value": ""
     }
   ],
   "item": [
@@ -184,6 +192,256 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm linh kiện",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{part_name}}\",\n  \"available\": 5,\n  \"price\": 120000,\n  \"brand\": \"Demo\",\n  \"type\": \"ACCESSORY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('part_name', Date.now().toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('part_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm lại cùng tên → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{part_name}}\",\n  \"available\": 5,\n  \"price\": 120000,\n  \"type\": \"ACCESSORY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 part_exists', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error_code).to.eql('part_exists'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm thiếu giá → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thiếu giá\",\n  \"available\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Linh kiện chưa có ảnh → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              }
+            ],
+            "url": "{{inventory_url}}/parts/{{part_id}}/image"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 image_not_found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error_code).to.eql('image_not_found'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa linh kiện và nhập thêm 3",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts/{{part_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{part_name}}\",\n  \"price\": 99000,\n  \"stock_delta\": 3,\n  \"type\": \"ACCESSORY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('kho 5 + 3 = 8', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.available).to.eql(8); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xuất quá số còn → 409",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts/{{part_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{part_name}}\",\n  \"price\": 99000,\n  \"stock_delta\": -100,\n  \"type\": \"ACCESSORY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 out_of_stock', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error_code).to.eql('out_of_stock'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá (ẩn) linh kiện",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts/{{part_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá lại / tra linh kiện đã xoá → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{inventory_url}}/parts/{{part_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 part_not_found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error_code).to.eql('part_not_found'); });"
                 ]
               }
             }

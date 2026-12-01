@@ -45,6 +45,7 @@ Phân quyền kiểm ở Gateway (route `can:` và ẩn nút trên giao diện);
 | Hủy phiếu | Có | Có | Không |
 | Đổi trạng thái sửa chữa | Có | Không | Có |
 | Đối soát phiếu chờ | Có | Không | Không |
+| Thêm, sửa, xoá linh kiện, điều chỉnh tồn kho | Có | Không | Không |
 
 ## Chạy hệ thống
 
@@ -85,6 +86,8 @@ Cần PHP 8.4, Composer, MySQL 8.
    ```
 
 4. Bật mô phỏng lỗi ở Inventory: đặt `APP_SIMULATE=true` trong `inventory-service/.env`.
+
+   Ảnh linh kiện do người dùng tải lên nằm ở `inventory-service/storage/app/private/parts` (đổi nơi lưu bằng `PART_IMAGES_DISK` trong `inventory-service/.env`).
 5. Chạy cả 4 tiến trình từ thư mục gốc:
 
    ```bash
@@ -108,7 +111,7 @@ Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVIC
 | Dịch vụ | Endpoint chính |
 |---|---|
 | Warranty `:8001` | `GET /devices`, `GET /warranty/{serial}` |
-| Inventory `:8003` | `GET /parts`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
+| Inventory `:8003` | `GET /parts`, `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
 | Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
 
 Ví dụ tạo phiếu:
