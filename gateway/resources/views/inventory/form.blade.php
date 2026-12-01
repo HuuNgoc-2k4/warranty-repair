@@ -2,80 +2,100 @@
 @extends('layouts.app')
 @php
     $editing = $part !== null;
-    $input = 'w-full min-h-11 rounded border border-gray-300 px-3 py-2 bg-white';
-    $label = 'block text-sm font-medium mb-1';
+    $preview = PartType::imageUrl(['id' => $part['id'] ?? 0, 'image' => $part['image'] ?? null, 'type' => old('type', $part['type'] ?? '')]);
 @endphp
 @section('title', $editing ? 'Sửa linh kiện' : 'Thêm linh kiện')
 @section('content')
-    <h1 class="text-xl font-semibold mb-4">{{ $editing ? 'Sửa linh kiện #'.$part['id'] : 'Thêm linh kiện' }}</h1>
-    <form method="POST" action="{{ $editing ? route('inventory.update', $part['id']) : route('inventory.store') }}" enctype="multipart/form-data" class="bg-white rounded-lg shadow p-4 w-full max-w-xl space-y-4">
+    <a class="part-back" href="{{ route('inventory.index') }}">← Kho linh kiện</a>
+    <div class="part-heading"><h1>{{ $editing ? 'Sửa linh kiện' : 'Thêm linh kiện' }}</h1>
+        @if ($editing)<span class="part-id">#{{ $part['id'] }}</span>@endif
+    </div>
+    <form class="part-editor" method="POST" action="{{ $editing ? route('inventory.update', $part['id']) : route('inventory.store') }}" enctype="multipart/form-data">
         @csrf
-        @if ($editing)
-            @method('PUT')
-        @endif
-        <div>
-            <label for="name" class="{{ $label }}">Tên linh kiện</label>
-            <input id="name" name="name" required maxlength="255" value="{{ old('name', $part['name'] ?? '') }}" class="{{ $input }}">
+        @if ($editing) @method('PUT') @endif
+        <div class="part-fields">
+            <section class="panel stack" aria-labelledby="part-info">
+                <h2 id="part-info">Thông tin linh kiện</h2>
+                <div>
+                    <label for="name">Tên linh kiện</label>
+                    <input id="name" name="name" maxlength="255" required value="{{ old('name', $part['name'] ?? '') }}">
+                </div>
+                <div class="field-grid">
+                    <div><label for="brand">Hãng</label>
+                        <input id="brand" name="brand" maxlength="255" value="{{ old('brand', $part['brand'] ?? '') }}">
+                    </div>
+                    <div><label for="type">Loại linh kiện</label>
+                        <select id="type" name="type" required>
+                            <option value="" data-image="{{ asset('images/parts/'.PartType::PLACEHOLDER_IMAGE) }}">Chọn loại linh kiện</option>
+                            @foreach (PartType::cases() as $case)
+                                <option value="{{ $case->value }}" data-image="{{ asset('images/parts/'.$case->sampleImage()) }}" @selected(old('type', $part['type'] ?? '') === $case->value)>{{ $case->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div><label for="description">Mô tả</label>
+                    <textarea id="description" name="description" maxlength="255" rows="3">{{ old('description', $part['description'] ?? '') }}</textarea>
+                </div>
+            </section>
+            <section class="panel stack" aria-labelledby="part-stock">
+                <h2 id="part-stock">Giá và tồn kho</h2>
+                <div class="field-grid">
+                    <div><label for="price">Giá (₫)</label>
+                        <input id="price" name="price" type="number" inputmode="numeric" min="0" step="1" required value="{{ old('price', $part['price'] ?? '') }}">
+                    </div>
+                    @if ($editing)
+                        <div><label for="stock_delta">Điều chỉnh kho <small>(hiện còn {{ $part['available'] }})</small></label>
+                            <input id="stock_delta" name="stock_delta" type="number" step="1" placeholder="0" value="{{ old('stock_delta') }}" aria-describedby="stock-help">
+                            <small id="stock-help">Nhập số dương để nhập thêm, số âm để xuất bớt.</small>
+                        </div>
+                    @else
+                        <div><label for="available">Số lượng ban đầu</label>
+                            <input id="available" name="available" type="number" inputmode="numeric" min="0" step="1" required value="{{ old('available', 0) }}">
+                        </div>
+                    @endif
+                </div>
+            </section>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <label for="brand" class="{{ $label }}">Hãng</label>
-                <input id="brand" name="brand" maxlength="255" value="{{ old('brand', $part['brand'] ?? '') }}" class="{{ $input }}">
+        <section class="panel stack part-media" aria-labelledby="part-media-title">
+            <h2 id="part-media-title">Ảnh linh kiện</h2>
+            <div class="part-photo"><img id="image-preview" src="{{ $preview }}" alt="Ảnh xem trước của linh kiện"></div>
+            <div><label for="image">{{ $editing ? 'Đổi ảnh' : 'Chọn ảnh' }}</label>
+                <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-help">
+                <small id="image-help">JPG, PNG hoặc WebP, tối đa 2 MB.</small>
             </div>
-            <div>
-                <label for="type" class="{{ $label }}">Loại linh kiện</label>
-                <select id="type" name="type" required class="{{ $input }}">
-                    <option value="">-- Chọn loại --</option>
-                    @foreach (PartType::cases() as $case)
-                        <option value="{{ $case->value }}" @selected(old('type', $part['type'] ?? '') === $case->value)>{{ $case->label() }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <label for="price" class="{{ $label }}">Giá (₫)</label>
-                <input id="price" name="price" type="number" inputmode="numeric" min="0" step="1" required value="{{ old('price', $part['price'] ?? '') }}" class="{{ $input }}">
-            </div>
-            <div>
-                @if ($editing)
-                    <label for="stock_delta" class="{{ $label }}">Điều chỉnh kho (hiện còn {{ $part['available'] }})</label>
-                    <input id="stock_delta" name="stock_delta" type="number" inputmode="numeric" step="1" placeholder="+5 nhập thêm, -2 xuất bớt" value="{{ old('stock_delta') }}" class="{{ $input }}">
-                @else
-                    <label for="available" class="{{ $label }}">Số lượng ban đầu</label>
-                    <input id="available" name="available" type="number" inputmode="numeric" min="0" step="1" required value="{{ old('available', 0) }}" class="{{ $input }}">
-                @endif
-            </div>
-        </div>
-        <div>
-            <label for="image" class="{{ $label }}">Ảnh linh kiện</label>
-            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="{{ $input }}">
-            <p class="text-xs text-gray-500 mt-1">jpg, png hoặc webp, tối đa 2 MB. Không chọn ảnh thì dùng ảnh mẫu theo loại linh kiện.</p>
-            <img id="image-preview" src="{{ PartType::imageUrl(['id' => $part['id'] ?? 0, 'image' => $part['image'] ?? null, 'type' => old('type', $part['type'] ?? null)]) }}" alt="" class="mt-2 w-28 max-w-full aspect-square object-cover rounded bg-gray-100">
             @if (!empty($part['image']))
-                <label class="mt-2 flex items-center gap-2 min-h-11 text-sm">
-                    <input type="checkbox" name="reset_image" value="1" @checked(old('reset_image')) class="size-5">
-                    Bỏ ảnh hiện tại, dùng ảnh mẫu
-                </label>
+                <label class="part-check"><input type="checkbox" name="reset_image" value="1" @checked(old('reset_image'))> Dùng ảnh mẫu theo loại</label>
             @endif
-        </div>
-        <div>
-            <label for="description" class="{{ $label }}">Mô tả</label>
-            <input id="description" name="description" maxlength="255" value="{{ old('description', $part['description'] ?? '') }}" class="{{ $input }}">
-        </div>
-        <div class="flex flex-col-reverse sm:flex-row gap-2">
-            <a href="{{ route('inventory.index') }}" class="inline-flex items-center justify-center min-h-11 px-4 rounded border border-gray-300 hover:bg-gray-100">Huỷ</a>
-            <button class="min-h-11 px-4 rounded bg-indigo-600 text-white hover:bg-indigo-700">{{ $editing ? 'Lưu thay đổi' : 'Thêm linh kiện' }}</button>
+        </section>
+        <div class="part-buttons">
+            <a class="btn" href="{{ route('inventory.index') }}">Hủy</a>
+            <button class="primary">{{ $editing ? 'Lưu thay đổi' : 'Thêm linh kiện' }}</button>
         </div>
     </form>
 @endsection
 @push('scripts')
 <script>
-    // Xem trước ảnh vừa chọn ngay trên trình duyệt, chưa upload
-    document.getElementById('image').addEventListener('change', function () {
-        if (this.files[0]) {
-            document.getElementById('image-preview').src = URL.createObjectURL(this.files[0]);
-        }
+    const upload = document.querySelector('#image');
+    const preview = document.querySelector('#image-preview');
+    const resetImage = document.querySelector('[name="reset_image"]');
+    const partType = document.querySelector('#type');
+    const original = preview.src;
+    let objectUrl;
+    function refreshImage() {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = upload.files[0] ? URL.createObjectURL(upload.files[0]) : null;
+        const fallback = partType.selectedOptions[0]?.dataset.image;
+        preview.src = objectUrl || (resetImage && !resetImage.checked ? original : fallback) || original;
+    }
+    upload.addEventListener('change', () => {
+        if (resetImage && upload.files.length) resetImage.checked = false;
+        refreshImage();
     });
+    resetImage?.addEventListener('change', () => {
+        if (resetImage.checked) upload.value = '';
+        refreshImage();
+    });
+    partType.addEventListener('change', refreshImage);
+    refreshImage();
 </script>
 @endpush

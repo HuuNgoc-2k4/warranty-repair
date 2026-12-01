@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f6ef">
     <title>@yield('title') · An Tâm</title>
-    <link rel="stylesheet" href="{{ asset('antam/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('antam/home.css') }}?v={{ filemtime(public_path('antam/home.css')) }}">
     <link rel="stylesheet" href="{{ asset('antam/sidebar.css') }}">
     <link rel="stylesheet" href="{{ asset('antam/navigation.css') }}">
 </head>

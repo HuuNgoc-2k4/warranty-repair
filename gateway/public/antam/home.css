@@ -64,7 +64,7 @@ footer .wrap {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap
 .guide h1 {font-size:clamp(2.9rem,6vw,5.6rem)}
 .guide-intro p {max-width:62ch;font-size:1.15rem;color:var(--muted)}
 .guide-row {display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:clamp(18px,4vw,56px);border-top:1px solid var(--line);padding-block:28px}
-.guide-row h2,.guide-steps h2 {font-size:clamp(1.4rem,2.2vw,2rem);margin:0}
+.guide-row h2,.guide-steps h3 {font-size:clamp(1.4rem,2.2vw,2rem);margin:0}
 .guide-row h2 svg {display:block;margin-bottom:12px;color:var(--accent)}
 .guide-row p,.guide-steps p {max-width:72ch}
 .guide-row details {margin-top:14px}
@@ -78,3 +78,27 @@ footer .wrap {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap
     .art {aspect-ratio:1.8;padding:20px 30px 48px}
     .art img {height:100%;min-height:0;object-fit:contain}
 }
+
+.service-prices {--grid-line:#a5b6aa}
+.service-prices h2 {font-size:clamp(1.8rem,3vw,2.75rem);margin-bottom:6px}
+.service-prices > p {max-width:74ch;color:var(--muted)}
+.rates-scroll {overflow-x:auto;margin-top:20px;border:1px solid var(--grid-line);border-radius:8px;background:white}
+.service-prices table {width:100%;min-width:760px;border-spacing:0;font-variant-numeric:tabular-nums}
+.service-prices th,.service-prices td {padding:14px clamp(12px,1.5vw,26px);text-align:left}
+.service-prices thead {background:var(--ink);color:white}
+.service-prices thead th:nth-child(2),.service-prices thead th:nth-child(3),.service-prices .rate-value {text-align:right}
+.service-prices tr > * + * {border-left:1px solid var(--grid-line)}
+.service-prices tbody tr > * {border-top:1px solid var(--grid-line)}
+.service-prices tbody tr:nth-child(even) {background:#f8faf6}
+.service-prices tbody tr:hover {background:#edf3e9}
+.rate-value {white-space:nowrap;font-weight:750}
+.rate-unavailable {color:var(--muted);font-size:.9em;font-weight:500}
+.rate-terms {width:25%;vertical-align:top;background:#eaf0e6}
+.rate-terms strong {display:block;margin:6px 0}
+.rate-terms p {color:var(--muted);margin-bottom:20px}
+
+.process-guide {scroll-margin-top:5rem}
+.process-guide + .process-guide {margin-top:clamp(36px,5vw,72px)}
+.process-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:24px}
+.process-options article {padding-top:12px}
+.process-options h3 {margin-top:0}
