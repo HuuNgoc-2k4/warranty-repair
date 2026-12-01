@@ -13,11 +13,12 @@
         <h1>Phiếu #{{ $ticket['id'] }}</h1>
         <span class="badge {{ $state?->badge() }}">{{ $state?->label() ?? $ticket['status'] }}</span>
         <a href="{{ route('tickets.index') }}" class="back">&larr; Danh sách</a>
+        <button type="button" hidden data-print>In phiếu</button>
     </div>
 
     <div class="panel">
         <dl class="field-grid">
-            <div><dt>Serial</dt><dd>{{ $ticket['serial'] }}</dd></div>
+            <div><dt>Số sê-ri</dt><dd>{{ $ticket['serial'] }}</dd></div>
             <div><dt>Bảo hành</dt><dd>{{ $ticket['in_warranty'] ? 'Còn bảo hành' : 'Hết bảo hành' }}</dd></div>
             <div><dt>Khách hàng</dt><dd>{{ $ticket['customer'] }}</dd></div>
             <div><dt>Điện thoại</dt><dd>{{ $ticket['phone'] }}</dd></div>
@@ -61,16 +62,18 @@
     @endif
 
     <div class="panel">
-        <h2>Lịch sử</h2>
+        <h2>Lịch sử xử lý</h2>
         <ul class="history">
-            @foreach ($ticket['events'] ?? [] as $event)
+            @forelse ($ticket['events'] ?? [] as $event)
                 @php $to = TicketStatus::tryFrom($event['to_status']); @endphp
                 <li>
                     <span>{{ \Carbon\Carbon::parse($event['created_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i:s') }}</span>
                     <span>{{ $to?->label() ?? $event['to_status'] }}</span>
                     @if ($event['note'])<span>- {{ $event['note'] }}</span>@endif
                 </li>
-            @endforeach
+            @empty
+                <li>Chưa có cập nhật.</li>
+            @endforelse
         </ul>
     </div>
 @endsection

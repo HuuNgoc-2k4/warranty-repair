@@ -3,8 +3,8 @@ const toggle = document.querySelector('.rail-toggle');
 const mobile = matchMedia('(max-width: 900px)');
 
 function syncLayout() {
-    if (rail.open) rail.close();
-    if (!mobile.matches) rail.show();
+    if (rail.open && (mobile.matches || rail.matches(':modal'))) rail.close();
+    if (!mobile.matches && !rail.open) rail.show();
     toggle.setAttribute('aria-expanded', 'false');
 }
 

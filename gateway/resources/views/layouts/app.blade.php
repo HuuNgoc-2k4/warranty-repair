@@ -7,6 +7,7 @@
     <title>@hasSection('title')@yield('title') · @endif Bảo hành &amp; sửa chữa</title>
     <link rel="stylesheet" href="{{ asset('antam/workspace.css') }}">
     <link rel="stylesheet" href="{{ asset('antam/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ asset('antam/navigation.css') }}">
     @stack('styles')
 </head>
 <body>
@@ -25,6 +26,7 @@
     @endif
     @yield('content')
 </main>
+<script src="{{ asset('antam/workspace.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

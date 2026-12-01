@@ -34,6 +34,9 @@ function moveTo(index) {
 function updateReceipt() {
     const fields = form.elements;
     const device = fields.serial.selectedOptions[0]?.dataset;
+    const warranty = form.querySelector('#device-warranty');
+    warranty.hidden = !device?.warranty;
+    warranty.textContent = device?.warranty ?? '';
     const part = fields.part_id.selectedOptions[0]?.dataset.name;
     const values = {
         model: device?.model, warranty: device?.warranty, serial: fields.serial.value,

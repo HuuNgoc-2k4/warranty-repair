@@ -23,9 +23,10 @@
                 <select id="serial" name="serial" required>
                     <option value="">Chọn thiết bị theo số sê-ri</option>
                     @foreach ($devices as $device)
-                        <option value="{{ $device['serial'] }}" data-model="{{ $device['model'] }}" data-warranty="{{ $device['valid'] ? 'Còn bảo hành' : 'Hết bảo hành' }} · {{ $device['expires_at'] }}" @selected(old('serial') === $device['serial'])>{{ $device['model'] }} · {{ $device['serial'] }} ({{ $device['valid'] ? 'còn' : 'hết' }} bảo hành đến {{ $device['expires_at'] }})</option>
+                        <option value="{{ $device['serial'] }}" data-model="{{ $device['model'] }}" data-warranty="{{ $device['valid'] ? 'Còn bảo hành' : 'Hết bảo hành' }} · {{ $device['expires_at'] }}" @selected(old('serial') === $device['serial'])>{{ $device['serial'] }} - {{ $device['model'] }} ({{ $device['valid'] ? 'còn' : 'hết' }} bảo hành đến {{ $device['expires_at'] }})</option>
                     @endforeach
                 </select>
+                <p id="device-warranty" role="status" hidden></p>
                 <label for="issue">Mô tả lỗi</label>
                 <textarea id="issue" name="issue" rows="4" required maxlength="2000" placeholder="Ví dụ: Máy khởi động nhưng màn hình không hiển thị.">{{ old('issue') }}</textarea>
             </section>
@@ -58,7 +59,7 @@
             </div>
         </div>
         <aside class="receipt" aria-labelledby="receipt-title" hidden>
-            <div class="receipt-art"><img src="{{ asset('antam/laptop.webp') }}" width="1060" height="795" alt=""></div>
+
             <div class="receipt-sheet">
                 <div class="receipt-heading"><h2 id="receipt-title">Phiếu tiếp nhận</h2><span>Bản nháp</span></div>
                 <dl>
