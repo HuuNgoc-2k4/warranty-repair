@@ -4,7 +4,6 @@ namespace App\Enums;
 
 enum PartType: string
 {
-    case LAPTOP = 'LAPTOP';
     case WINDOWS = 'WINDOWS';
     case DESKTOP = 'DESKTOP';
     case AGENT_COMPUTER = 'AGENT_COMPUTER';
@@ -33,7 +32,6 @@ enum PartType: string
 
     /** Các nhóm hiển thị trên thanh lọc nhanh của kho. */
     public const QUICK_FILTERS = [
-        'Laptop' => [self::LAPTOP],
         'Phần mềm Windows' => [self::WINDOWS],
         'MAIN' => [self::BOARD],
         'CPU' => [self::CPU],
@@ -59,7 +57,6 @@ enum PartType: string
     public function label(): string
     {
         return match ($this) {
-            self::LAPTOP => 'Laptop',
             self::WINDOWS => 'Phần mềm Windows',
             self::DESKTOP => 'Bộ PC',
             self::AGENT_COMPUTER => 'Agent Computer',

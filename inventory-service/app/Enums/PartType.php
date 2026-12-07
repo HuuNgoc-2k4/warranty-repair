@@ -4,7 +4,6 @@ namespace App\Enums;
 
 enum PartType: string
 {
-    case LAPTOP = 'LAPTOP';
     case WINDOWS = 'WINDOWS';
     case DESKTOP = 'DESKTOP';
     case AGENT_COMPUTER = 'AGENT_COMPUTER';

@@ -84,7 +84,7 @@
                 "value": "{{service_key}}"
               }
             ],
-            "url": "{{warranty_url}}/warranty/SN-LAP-001"
+            "url": "{{warranty_url}}/warranty/SN-PC-001"
           },
           "event": [
             {
@@ -154,7 +154,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{warranty_url}}/warranty/SN-LAP-001"
+            "url": "{{warranty_url}}/warranty/SN-PC-001"
           },
           "event": [
             {
@@ -779,7 +779,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -826,7 +826,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -863,7 +863,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Lỗi khác\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Lỗi khác\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -974,7 +974,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 4,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 4,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -1007,7 +1007,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 1,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -1280,7 +1280,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -1386,7 +1386,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -1427,7 +1427,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
             }
           },
           "event": [
@@ -1468,7 +1468,7 @@
             "url": "{{repair_url}}/tickets",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serial\": \"SN-LAP-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
+              "raw": "{\n  \"serial\": \"SN-PC-001\",\n  \"customer\": \"Nguyễn Văn A\",\n  \"phone\": \"0901234567\",\n  \"issue\": \"Màn hình bị sọc\",\n  \"part_id\": 2,\n  \"qty\": 1\n}"
             }
           },
           "event": [

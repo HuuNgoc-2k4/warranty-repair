@@ -99,7 +99,7 @@ Cần PHP 8.4, Composer, MySQL 8.
 | Thành phần | Dữ liệu |
 |---|---|
 | Tài khoản (gateway), mật khẩu đều là `password` | `admin@gmail.com` (quản trị), `staff1@gmail.com` và `staff2@gmail.com` (tiếp nhận), `technician1@gmail.com` (kỹ thuật) |
-| Thiết bị (warranty) | `SN-LAP-001` còn hạn, `SN-PHN-002` còn hạn, `SN-TAB-003` hết hạn, `SN-LAP-004` hết hạn, `SN-TV-005` còn hạn |
+| Thiết bị (warranty) | `SN-PC-001` còn hạn, `SN-PHN-002` còn hạn, `SN-TAB-003` hết hạn, `SN-PC-004` hết hạn, `SN-TV-005` còn hạn |
 | Linh kiện (inventory) | 1 Màn hình (10), 2 Pin (5), 3 Mainboard (1), 4 Camera (0) |
 
 Hạn bảo hành của thiết bị mẫu tính lùi từ ngày chạy seed, nên trạng thái còn/hết hạn luôn đúng.
@@ -119,7 +119,7 @@ Ví dụ tạo phiếu:
 ```bash
 curl -X POST http://localhost:8002/tickets \
   -H 'X-Service-Key: wr-dev-key' -H 'Idempotency-Key: demo-1' -H 'Content-Type: application/json' \
-  -d '{"serial":"SN-LAP-001","customer":"Nguyen Van A","phone":"0901234567","issue":"Man hinh soc","part_id":1,"qty":1}'
+  -d '{"serial":"SN-PC-001","customer":"Nguyen Van A","phone":"0901234567","issue":"Man hinh soc","part_id":1,"qty":1}'
 ```
 
 Gửi lại đúng lệnh trên trả lại cùng phiếu (HTTP 200) và không trừ kho lần nữa.
