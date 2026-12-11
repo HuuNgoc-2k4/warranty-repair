@@ -1,20 +1,20 @@
 @extends('layouts.app')
 @section('title', 'Đăng nhập')
 @section('content')
-    <div class="panel compact access-panel">
-        <h1>Đăng nhập nhân viên</h1>
-        <form method="POST" action="{{ url('/login') }}" class="stack">
+    <div class="panel mx-auto my-6 max-w-md sm:my-12">
+        <h1 class="text-3xl font-bold">Đăng nhập nhân viên</h1>
+        <form method="POST" action="{{ url('/login') }}" class="form-stack mt-6">
             @csrf
             <div>
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="username">
+                <label class="label" for="email">Email</label>
+                <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autofocus autocomplete="username">
             </div>
             <div>
-                <label for="password">Mật khẩu</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" required>
-                <button type="button" data-password hidden>Hiện mật khẩu</button>
+                <label class="label" for="password">Mật khẩu</label>
+                <input id="password" name="password" type="password" class="input" autocomplete="current-password" required>
+                <button type="button" class="mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold text-fire hover:underline" data-password hidden>Hiện mật khẩu</button>
             </div>
-            <button class="btn primary">Đăng nhập</button>
+            <button class="btn btn-primary btn-lg w-full">Đăng nhập</button>
         </form>
     </div>
 @endsection
