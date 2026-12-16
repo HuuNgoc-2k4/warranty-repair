@@ -39,7 +39,7 @@ Nguyên tắc chính:
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
 - Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào), nhập thêm hàng kèm ghi chú và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện. Ba thẻ thống kê ở trang kho bấm để lọc.
 - Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch, tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
-- Khách tra cứu phiếu không cần đăng nhập tại `/track` (mã phiếu + số điện thoại, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ, sai mã hay sai số điện thoại đều báo "không tìm thấy".
+- Khách tra cứu phiếu không cần đăng nhập tại `/track` (nhập mã phiếu hoặc số điện thoại, một trong hai là đủ, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ, không khớp thì báo "không tìm thấy". Tra bằng số điện thoại ra tối đa 10 phiếu mới nhất.
 - Đăng ký thiết bị bảo hành ở trang Thiết bị, mỗi thiết bị được sửa miễn phí tối đa 3 lần: Repair báo Warranty mỗi khi phiếu trong bảo hành sửa xong (idempotent), đủ 3 lần thì thiết bị hết bảo hành dù còn hạn.
 - Chi phí và phân công: giá linh kiện được chốt vào phiếu lúc giữ hàng (đổi giá kho sau đó không làm lệch phiếu cũ), phí công do kỹ thuật viên đặt, khách trả 0 nếu còn bảo hành, phân công kỹ thuật viên và lọc "Phiếu giao cho tôi".
 - Dashboard tổng quan: số phiếu theo trạng thái, trong/ngoài bảo hành, linh kiện sắp hết và dùng nhiều nhất, ghép từ cả ba dịch vụ (một dịch vụ lỗi chỉ ẩn ô của nó).

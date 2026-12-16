@@ -122,7 +122,7 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 | GET | `/tickets?status=&technician_id=` | Danh sách (mới nhất trước, tối đa 100), mỗi phiếu có `unit_price`, `labor_fee`, `technician_*` và `total_fee` |
 | GET | `/tickets/{id}` | Chi tiết kèm `events` |
 | POST | `/tickets/{id}/status` | Body `{status}`, 422 `invalid_transition`, 503 khi Inventory lỗi (phiếu giữ nguyên) |
-| POST | `/tickets/lookup` | Tra cứu công khai: body `{id, phone}` (phone so theo chữ số), trả `{id, status, in_warranty, total_fee, timeline[{status, at}]}`, không có ghi chú nội bộ, sai mã hoặc sai số điện thoại cùng 404 `ticket_not_found` |
+| POST | `/tickets/lookup` | Tra cứu công khai: body `{id?, phone?}`, nhập một trong hai hoặc cả hai (cả hai thì phải cùng khớp, phone so theo chữ số), trả danh sách `[{id, status, in_warranty, total_fee, timeline[{status, at}]}]`. Chỉ có `phone` thì trả tối đa 10 phiếu mới nhất của số đó. Không có ghi chú nội bộ, không khớp thì 404 `ticket_not_found` (cùng một thông báo), thiếu cả hai thì 422 |
 | POST | `/tickets/{id}/assign` | Body `{technician_id, technician_name}`, chỉ khi phiếu `RECEIVED`/`REPAIRING`, ngược lại 409 `ticket_not_open`, ghi vào lịch sử |
 | POST | `/tickets/{id}/quote` | Body `{labor_fee}` (0-10.000.000 VND), chỉ khi `RECEIVED`/`REPAIRING`/`DONE`, ngược lại 409 `ticket_not_open` |
 | POST | `/tickets/{id}/cancel` | 409 `ticket_pending` / `cancel_not_allowed` |

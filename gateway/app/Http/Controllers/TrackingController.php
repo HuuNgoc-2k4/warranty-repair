@@ -25,7 +25,7 @@ class TrackingController extends Controller
      */
     public function form(): View
     {
-        return view('track', ['ticket' => null]);
+        return view('track', ['tickets' => []]);
     }
 
     /**
@@ -38,19 +38,20 @@ class TrackingController extends Controller
         $input = $request->only(['id', 'phone']);
         $validator = $this->ticketValidator->trackValidator($input);
         if ($validator->fails()) {
-            return view('track', ['ticket' => null])->withErrors($validator);
+            return view('track', ['tickets' => []])->withErrors($validator);
         }
 
-        // 2. Gọi Repair tra cứu. Sai mã hay sai số điện thoại đều chỉ báo "không tìm thấy"
+        // 2. Gọi Repair tra cứu (nhập một trong hai hoặc cả hai). Không có kết quả luôn chỉ báo "không tìm thấy"
         try {
-            $ticket = $this->services->lookupTicket((int) $input['id'], $input['phone']);
+            $id = ($input['id'] ?? null) !== null ? (int) $input['id'] : null;
+            $tickets = $this->services->lookupTicket($id, $input['phone'] ?? null);
         } catch (ServiceException $e) {
             session()->now('error', $e->getMessage());
 
-            return view('track', ['ticket' => null]);
+            return view('track', ['tickets' => []]);
         }
 
         // 3. Phản hồi
-        return view('track', ['ticket' => $ticket]);
+        return view('track', ['tickets' => $tickets]);
     }
 }

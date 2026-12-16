@@ -29,6 +29,21 @@ class TicketRepository
     }
 
     /**
+     * Các phiếu mới nhất của một số điện thoại, so theo chữ số (bỏ dấu cách, gạch, cộng đã lưu kèm).
+     * Quét không dùng index, đủ cho quy mô đồ án (shortcut: chuẩn hóa số khi lưu và đánh index khi bảng lớn).
+     *
+     * @param string $digits
+     * @param int $limit
+     * @return Collection
+     */
+    public function latestByPhoneDigits(string $digits, int $limit): Collection
+    {
+        return Ticket::query()
+            ->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$digits])
+            ->orderByDesc('id')->limit($limit)->get();
+    }
+
+    /**
      * @param string $key
      * @return Ticket|null
      */

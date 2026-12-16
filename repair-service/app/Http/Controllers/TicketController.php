@@ -72,6 +72,7 @@ class TicketController extends Controller
         }
         $data['part_id'] = (int) $data['part_id'];
         $data['qty'] = (int) $data['qty'];
+        $data = array_filter($data, fn ($value) => $value !== null);
 
         // 3. Gọi Service xử lý
         $result = $this->ticketService->create($data, $key, $request->header('X-Simulate'));
@@ -123,7 +124,9 @@ class TicketController extends Controller
         }
 
         // 2. Gọi Service và phản hồi
-        return response()->json(['data' => $this->ticketService->lookup((int) $data['id'], $data['phone'])]);
+        $id = ($data['id'] ?? null) !== null ? (int) $data['id'] : null;
+
+        return response()->json(['data' => $this->ticketService->lookup($id, $data['phone'] ?? null)]);
     }
 
     /**

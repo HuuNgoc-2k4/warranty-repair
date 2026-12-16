@@ -19,6 +19,11 @@ class TicketService
 
     public const LIST_LIMIT = 100;
 
+    /**
+     * Số phiếu tối đa trả về khi khách tra cứu chỉ bằng số điện thoại.
+     */
+    public const LOOKUP_LIMIT = 10;
+
     protected const REF_PREFIX = 'T';
 
     protected const TOP_PARTS_LIMIT = 5;
@@ -80,12 +85,28 @@ class TicketService
      */
     public function lookup(int $id, string $phone): array
     {
-        $ticket = $this->tickets->findById($id);
-        if (!$ticket || !hash_equals($this->digitsOf($ticket->phone), $this->digitsOf($phone))) {
-            throw new BusinessException('Không tìm thấy phiếu với mã và số điện thoại này.', 'ticket_not_found', 404);
+        $digits = $phone !== null ? $this->digitsOf($phone) : null;
+        if ($id !== null) {
+            $ticket = $this->tickets->findById($id);
+            $found = $ticket && ($digits === null || hash_equals($this->digitsOf($ticket->phone), $digits)) ? [$ticket] : [];
+        } else {
+            $found = $this->tickets->latestByPhoneDigits((string) $digits, self::LOOKUP_LIMIT)->all();
+        }
+        if (!$found) {
+            throw new BusinessException('Không tìm thấy phiếu bảo hành phù hợp.', 'ticket_not_found', 404);
         }
 
-        // Chỉ các lần đổi trạng thái, dòng cùng trạng thái là ghi chú nội bộ
+        return array_map(fn (Ticket $ticket) => $this->publicView($ticket), $found);
+    }
+
+    /**
+     * Dạng công khai của một phiếu. Timeline chỉ gồm các lần đổi trạng thái, dòng cùng trạng thái là ghi chú nội bộ.
+     *
+     * @param Ticket $ticket
+     * @return array{id: int, status: string, in_warranty: bool, total_fee: int, timeline: array}
+     */
+    protected function publicView(Ticket $ticket): array
+    {
         $timeline = $ticket->events()->orderBy('id')->get()
             ->filter(fn ($event) => $event->from_status !== $event->to_status)
             ->map(fn ($event) => ['status' => $event->to_status, 'at' => $event->created_at->toIso8601String()])

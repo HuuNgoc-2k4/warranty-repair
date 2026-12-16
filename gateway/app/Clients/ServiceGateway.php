@@ -196,11 +196,13 @@ class ServiceGateway
     }
 
     /**
-     * @param int $id
-     * @param string $phone
-     * @return array
+     * Tra cứu công khai bằng mã phiếu, số điện thoại hoặc cả hai, trả danh sách phiếu khớp.
+     *
+     * @param int|null $id
+     * @param string|null $phone
+     * @return array<int, array>
      */
-    public function lookupTicket(int $id, string $phone): array
+    public function lookupTicket(?int $id, ?string $phone): array
     {
         return $this->call('repair', 'POST', '/tickets/lookup', ['id' => $id, 'phone' => $phone])['data'];
     }

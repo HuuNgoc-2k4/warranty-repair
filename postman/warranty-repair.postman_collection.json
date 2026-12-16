@@ -1668,7 +1668,7 @@
           ]
         },
         {
-          "name": "10e. Khách tra cứu bằng mã phiếu + số điện thoại (không lộ ghi chú nội bộ)",
+          "name": "10e. Khách tra cứu bằng mã phiếu và số điện thoại (không lộ ghi chú nội bộ)",
           "request": {
             "method": "POST",
             "header": [
@@ -1694,7 +1694,103 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('chỉ trả thông tin tối thiểu', () => { const t = pm.response.json().data; pm.expect(Object.keys(t).sort()).to.eql(['id','in_warranty','status','timeline','total_fee']); });"
+                  "pm.test('chỉ trả thông tin tối thiểu', () => { const t = pm.response.json().data[0]; pm.expect(Object.keys(t).sort()).to.eql(['id','in_warranty','status','timeline','total_fee']); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10e2. Tra cứu chỉ bằng mã phiếu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/lookup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{ticket_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 và đúng phiếu', () => { pm.response.to.have.status(200); const d = pm.response.json().data; pm.expect(d).to.have.length(1); pm.expect(String(d[0].id)).to.eql(String(pm.collectionVariables.get('ticket_id') || pm.environment.get('ticket_id'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10e3. Tra cứu chỉ bằng số điện thoại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/lookup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0901234567\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 và là danh sách phiếu', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.be.an('array').that.is.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10e4. Không nhập gì → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/lookup",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 validation_failed', () => { pm.response.to.have.status(422); pm.expect(pm.response.json().error_code).to.eql('validation_failed'); });"
                 ]
               }
             }
