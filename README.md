@@ -34,20 +34,20 @@ Nguyên tắc chính:
 ## Chức năng
 
 - Tạo phiếu tiếp nhận: kiểm tra bảo hành, lưu phiếu, giữ linh kiện (Warranty → Repair → Inventory).
-- Vòng đời phiếu: `RECEIVED → REPAIRING → DONE → RETURNED`; hủy phiếu (chỉ khi mới tiếp nhận) trả linh kiện về kho.
+- Vòng đời phiếu: `RECEIVED → REPAIRING → DONE → RETURNED`, hủy phiếu (chỉ khi mới tiếp nhận) trả linh kiện về kho.
 - Chống gửi trùng, xử lý timeout/trạng thái chưa rõ, đối soát phiếu `PENDING`.
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
-- Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào) và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện.
-- Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch; tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
-- Khách tra cứu phiếu không cần đăng nhập tại `/track` (mã phiếu + số điện thoại, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ; sai mã hay sai số điện thoại đều báo "không tìm thấy".
-- Đăng ký thiết bị bảo hành ở trang Thiết bị; mỗi thiết bị được sửa miễn phí tối đa 3 lần: Repair báo Warranty mỗi khi phiếu trong bảo hành sửa xong (idempotent), đủ 3 lần thì thiết bị hết bảo hành dù còn hạn.
-- Chi phí và phân công: giá linh kiện được chốt vào phiếu lúc giữ hàng (đổi giá kho sau đó không làm lệch phiếu cũ), phí công do kỹ thuật viên đặt, khách trả 0 nếu còn bảo hành; phân công kỹ thuật viên và lọc "Phiếu giao cho tôi".
+- Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào), nhập thêm hàng kèm ghi chú và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện. Ba thẻ thống kê ở trang kho bấm để lọc.
+- Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch, tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
+- Khách tra cứu phiếu không cần đăng nhập tại `/track` (mã phiếu + số điện thoại, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ, sai mã hay sai số điện thoại đều báo "không tìm thấy".
+- Đăng ký thiết bị bảo hành ở trang Thiết bị, mỗi thiết bị được sửa miễn phí tối đa 3 lần: Repair báo Warranty mỗi khi phiếu trong bảo hành sửa xong (idempotent), đủ 3 lần thì thiết bị hết bảo hành dù còn hạn.
+- Chi phí và phân công: giá linh kiện được chốt vào phiếu lúc giữ hàng (đổi giá kho sau đó không làm lệch phiếu cũ), phí công do kỹ thuật viên đặt, khách trả 0 nếu còn bảo hành, phân công kỹ thuật viên và lọc "Phiếu giao cho tôi".
 - Dashboard tổng quan: số phiếu theo trạng thái, trong/ngoài bảo hành, linh kiện sắp hết và dùng nhiều nhất, ghép từ cả ba dịch vụ (một dịch vụ lỗi chỉ ẩn ô của nó).
 - Phân quyền theo vai trò ở Gateway (xem bảng dưới).
 
 ## Phân quyền
 
-Phân quyền kiểm ở Gateway (route `can:` và ẩn nút trên giao diện); thao tác trái quyền trả 403 và không gọi sang dịch vụ phía sau. Các dịch vụ con vẫn chỉ xác thực bằng `X-Service-Key`, không biết người dùng là ai.
+Phân quyền kiểm ở Gateway (route `can:` và ẩn nút trên giao diện), thao tác trái quyền trả 403 và không gọi sang dịch vụ phía sau. Các dịch vụ con vẫn chỉ xác thực bằng `X-Service-Key`, không biết người dùng là ai.
 
 | Thao tác | `ADMIN` | `STAFF` (tiếp nhận) | `TECHNICIAN` (kỹ thuật) |
 |---|---|---|---|
@@ -71,11 +71,11 @@ Cần Docker và Docker Compose.
 docker compose up --build
 ```
 
-Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). Ba dịch vụ con trên máy ở các cổng 8101 (warranty), 8102 (repair), 8103 (inventory); muốn chạy `scripts/` hoặc Postman vào bản Docker thì đặt `WARRANTY_URL`, `REPAIR_URL`, `INVENTORY_URL` theo các cổng này. MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
+Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000-8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). Ba dịch vụ con trên máy ở các cổng 8101 (warranty), 8102 (repair), 8103 (inventory), muốn chạy `scripts/` hoặc Postman vào bản Docker thì đặt `WARRANTY_URL`, `REPAIR_URL`, `INVENTORY_URL` theo các cổng này. MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
 
-Thông báo Telegram: tạo bot qua BotFather, đặt `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `.env` ở thư mục gốc (Docker) hoặc trong `notification-service/.env` (máy cá nhân). Để trống thì dịch vụ vẫn chạy, chỉ lưu thông báo với trạng thái `SKIPPED`. Container `repair-relay` chạy tiến trình gửi outbox; Docker đã có sẵn schema `wr_notification` chỉ khi volume MySQL được tạo mới, nếu không hãy tạo thủ công (xem `docker/mysql/init.sql`).
+Thông báo Telegram: tạo bot qua BotFather, đặt `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `.env` ở thư mục gốc (Docker) hoặc trong `notification-service/.env` (máy cá nhân). Để trống thì dịch vụ vẫn chạy, chỉ lưu thông báo với trạng thái `SKIPPED`. Container `repair-relay` chạy tiến trình gửi outbox, Docker đã có sẵn schema `wr_notification` chỉ khi volume MySQL được tạo mới, nếu không hãy tạo thủ công (xem `docker/mysql/init.sql`).
 
-Công khai ra Internet bằng Cloudflare Tunnel: chỉ trỏ tunnel vào cổng 8000 (gateway), không mở 8001–8004.
+Công khai ra Internet bằng Cloudflare Tunnel: chỉ trỏ tunnel vào cổng 8000 (gateway), không mở 8001-8004.
 
 ```bash
 cloudflared tunnel --url http://localhost:8000
@@ -103,7 +103,7 @@ Cần PHP 8.4, Composer, MySQL 8.
 
 4. Bật mô phỏng lỗi ở Inventory: đặt `APP_SIMULATE=true` trong `inventory-service/.env`.
 
-   Ảnh linh kiện do người dùng tải lên nằm ở `inventory-service/storage/app/private/parts` (đổi nơi lưu bằng `PART_IMAGES_DISK` trong `inventory-service/.env`).
+   Ảnh linh kiện do người dùng tải lên nằm ở `inventory-service/storage/app/private/parts` (đổi nơi lưu bằng `PART_IMAGES_DISK` trong `inventory-service/.env`). Ảnh thiết bị nằm ở `warranty-service/storage/app/private/devices` (đổi bằng `DEVICE_IMAGES_DISK` trong `warranty-service/.env`).
 5. Chạy cả 5 dịch vụ và tiến trình relay outbox từ thư mục gốc:
 
    ```bash
@@ -122,12 +122,12 @@ Hạn bảo hành của thiết bị mẫu tính lùi từ ngày chạy seed, n�
 
 ## API
 
-Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVICE_KEY` trong `.env`). Hợp đồng chi tiết ở [docs/report.md](docs/report.md), bộ request mẫu ở [postman/warranty-repair.postman_collection.json](postman/warranty-repair.postman_collection.json) (import vào Postman rồi chạy bằng Collection Runner; nên reset dữ liệu trước mỗi lần chạy).
+Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVICE_KEY` trong `.env`). Hợp đồng chi tiết ở [docs/report.md](docs/report.md), bộ request mẫu ở [postman/warranty-repair.postman_collection.json](postman/warranty-repair.postman_collection.json) (import vào Postman rồi chạy bằng Collection Runner, nên reset dữ liệu trước mỗi lần chạy).
 
 | Dịch vụ | Endpoint chính |
 |---|---|
-| Warranty `:8001` | `GET /devices`, `POST /devices`, `PUT /devices/{serial}`, `GET /warranty/{serial}`, `POST /warranty/{serial}/repairs` |
-| Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
+| Warranty `:8001` | `GET /devices`, `POST /devices`, `GET /devices/{serial}/image`, `PUT /devices/{serial}`, `DELETE /devices/{serial}`, `GET /warranty/{serial}`, `POST /warranty/{serial}/repairs` |
+| Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `POST /parts/{id}/stock-in`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
 | Notification `:8004` | `POST /notifications` (idempotent theo `event_id`), `GET /notifications?ticket_id=` |
 | Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /stats`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/quote`, `POST /tickets/lookup`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
 
@@ -143,7 +143,13 @@ Gửi lại đúng lệnh trên trả lại cùng phiếu (HTTP 200) và không 
 
 ### Mô phỏng lỗi
 
-Khi Inventory chạy với `APP_SIMULATE=true`, thêm header `X-Simulate` vào request gửi tới Repair (hoặc chọn trong form ở giao diện); Repair chuyển tiếp xuống Inventory:
+Khi Inventory chạy với `APP_SIMULATE=true`, thêm header `X-Simulate` vào request gửi tới Repair, Repair chuyển tiếp xuống Inventory. Giao diện không có ô chọn lỗi giả lập, demo bằng lệnh, ví dụ:
+
+```bash
+curl -i -X POST http://localhost:8002/tickets -H 'X-Service-Key: wr-dev-key' -H 'Idempotency-Key: demo-1' -H 'X-Simulate: fail' -H 'Content-Type: application/json' -d '{"serial":"SN-LAP-001","customer":"Nguyen Van A","phone":"0901234567","issue":"Loi test","part_id":1,"qty":1}'
+```
+
+Chạy `scripts/e2e.sh` để xem đủ các tình huống. Các giá trị của `X-Simulate`:
 
 | Giá trị | Hành vi của Inventory | Kết quả mong đợi ở Repair |
 |---|---|---|
@@ -165,7 +171,7 @@ Test tự động của từng app (SQLite in-memory, không cần MySQL):
 cd repair-service && php artisan test --compact
 ```
 
-Kịch bản chạy trên hệ thống thật (cần hệ thống đang chạy và Inventory bật `APP_SIMULATE=true`). Hai script này xóa sạch dữ liệu Repair, Inventory, Warranty và Notification (`migrate:fresh`); thêm `DOCKER=1` nếu hệ thống chạy bằng Docker:
+Kịch bản chạy trên hệ thống thật (cần hệ thống đang chạy và Inventory bật `APP_SIMULATE=true`). Hai script này xóa sạch dữ liệu Repair, Inventory, Warranty và Notification (`migrate:fresh`), thêm `DOCKER=1` nếu hệ thống chạy bằng Docker:
 
 ```bash
 ./scripts/e2e.sh          # 13 nhóm tình huống, gồm mô phỏng lỗi, đăng nhập, phân quyền qua gateway và thông báo outbox
