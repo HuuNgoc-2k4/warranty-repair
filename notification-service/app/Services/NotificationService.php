@@ -38,7 +38,7 @@ class NotificationService
 
     /**
      * Nhận một sự kiện từ outbox của Repair và gửi tin. Idempotent theo event_id: sự kiện đã gửi (hoặc đã bỏ qua
-     * vì chưa cấu hình) trả lại bản ghi cũ; sự kiện từng gửi lỗi thì gửi lại lần này, nên bên gọi cứ gửi lại tới khi nhận 2xx.
+     * vì chưa cấu hình) trả lại bản ghi cũ, sự kiện từng gửi lỗi thì gửi lại lần này, nên bên gọi cứ gửi lại tới khi nhận 2xx.
      *
      * @param array $data event_id, type, ticket_id, serial, customer, to_status
      * @return array{notification: Notification, created: bool}
@@ -72,7 +72,7 @@ class NotificationService
     }
 
     /**
-     * Chưa cấu hình Telegram thì đánh dấu SKIPPED (không lỗi, để dev chạy được không cần bot); gửi lỗi thì lưu FAILED rồi ném lên.
+     * Chưa cấu hình Telegram thì đánh dấu SKIPPED (không lỗi, để dev chạy được không cần bot), gửi lỗi thì lưu FAILED rồi ném lên.
      *
      * @param Notification $notification
      * @return void

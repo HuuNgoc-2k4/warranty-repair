@@ -16,7 +16,7 @@ return [
 
     'service_key' => env('SERVICE_KEY'),
 
-    // Bot Telegram gửi thông báo cho nhân viên; để trống thì dịch vụ chỉ lưu bản ghi (trạng thái SKIPPED)
+    // Bot Telegram gửi thông báo cho nhân viên, để trống thì dịch vụ chỉ lưu bản ghi (trạng thái SKIPPED)
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'chat_id' => env('TELEGRAM_CHAT_ID'),

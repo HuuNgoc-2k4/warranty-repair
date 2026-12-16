@@ -14,7 +14,7 @@ class NotificationApiTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Có cấu hình bot thì gửi tới Telegram đúng chat với nội dung tiếng Việt và lưu SENT; thiếu key bị từ chối.
+     * Có cấu hình bot thì gửi tới Telegram đúng chat với nội dung tiếng Việt và lưu SENT, thiếu key bị từ chối.
      */
     public function test_sends_message_to_telegram(): void
     {
@@ -49,7 +49,7 @@ class NotificationApiTest extends TestCase
     }
 
     /**
-     * Chưa cấu hình Telegram thì vẫn lưu bản ghi SKIPPED và trả thành công để outbox không kẹt; không gọi mạng.
+     * Chưa cấu hình Telegram thì vẫn lưu bản ghi SKIPPED và trả thành công để outbox không kẹt, không gọi mạng.
      */
     public function test_unconfigured_telegram_is_skipped_without_network(): void
     {
@@ -63,7 +63,7 @@ class NotificationApiTest extends TestCase
     }
 
     /**
-     * Telegram lỗi thì trả 503 và lưu FAILED; gửi lại cùng event_id sẽ thử lại và thành SENT, chỉ một bản ghi.
+     * Telegram lỗi thì trả 503 và lưu FAILED, gửi lại cùng event_id sẽ thử lại và thành SENT, chỉ một bản ghi.
      */
     public function test_failed_delivery_is_retried_with_same_event_id(): void
     {

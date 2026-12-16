@@ -27,7 +27,7 @@ abstract class ServiceClient
     abstract protected function serviceName(): string;
 
     /**
-     * Gọi dịch vụ khác. 4xx nghiệp vụ → BusinessException (kết quả rõ: từ chối);
+     * Gọi dịch vụ khác. 4xx nghiệp vụ → BusinessException (kết quả rõ: từ chối),
      * timeout/mất kết nối/5xx/401 → RemoteUnavailableException (kết quả chưa rõ).
      * Mạch đang mở thì từ chối ngay mà không gọi: với caller đó cũng là "chưa rõ kết quả", nên saga xử lý như timeout.
      *
@@ -60,7 +60,7 @@ abstract class ServiceClient
             throw new RemoteUnavailableException($this->serviceName());
         }
 
-        // Chỉ lỗi phía dịch vụ (5xx) mới tính vào mạch; 4xx là dịch vụ vẫn sống và từ chối có chủ đích
+        // Chỉ lỗi phía dịch vụ (5xx) mới tính vào mạch, 4xx là dịch vụ vẫn sống và từ chối có chủ đích
         if ($response->serverError()) {
             $breaker->recordFailure($this->serviceName());
         } else {

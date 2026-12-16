@@ -13,7 +13,7 @@ class ResilienceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Không có X-Request-Id thì tự sinh; có mã hợp lệ thì giữ nguyên; mã bẩn bị bỏ.
+     * Không có X-Request-Id thì tự sinh, có mã hợp lệ thì giữ nguyên, mã bẩn bị bỏ.
      */
     public function test_request_id_is_generated_echoed_or_sanitized(): void
     {
@@ -42,7 +42,7 @@ class ResilienceTest extends TestCase
     }
 
     /**
-     * Người thao tác (X-User) được chuyển tiếp sang Inventory để ghi sổ kho; giá trị bẩn bị bỏ.
+     * Người thao tác (X-User) được chuyển tiếp sang Inventory để ghi sổ kho, giá trị bẩn bị bỏ.
      */
     public function test_actor_is_forwarded_to_inventory(): void
     {

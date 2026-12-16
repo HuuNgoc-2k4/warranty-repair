@@ -41,7 +41,7 @@ class TrackingController extends Controller
             return view('track', ['ticket' => null])->withErrors($validator);
         }
 
-        // 2. Gọi Repair tra cứu; sai mã hay sai số điện thoại đều chỉ báo "không tìm thấy"
+        // 2. Gọi Repair tra cứu. Sai mã hay sai số điện thoại đều chỉ báo "không tìm thấy"
         try {
             $ticket = $this->services->lookupTicket((int) $input['id'], $input['phone']);
         } catch (ServiceException $e) {

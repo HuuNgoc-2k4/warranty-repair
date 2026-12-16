@@ -14,7 +14,7 @@ class ResilienceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Mọi phản hồi của gateway mang X-Request-Id; mã hợp lệ từ ngoài được giữ nguyên.
+     * Mọi phản hồi của gateway mang X-Request-Id, mã hợp lệ từ ngoài được giữ nguyên.
      */
     public function test_response_carries_request_id(): void
     {

@@ -53,7 +53,7 @@ class StatsTest extends TestCase
     }
 
     /**
-     * Chưa có phiếu nào thì mọi số là 0 và danh sách trống; thiếu key bị từ chối.
+     * Chưa có phiếu nào thì mọi số là 0 và danh sách trống, thiếu key bị từ chối.
      */
     public function test_stats_when_empty_and_requires_key(): void
     {

@@ -11,7 +11,7 @@ class ReservationPriceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Lượt giữ chốt giá hiện tại của linh kiện; đổi giá sau đó không làm đổi lượt giữ cũ, gửi lại cùng ref vẫn trả giá cũ.
+     * Lượt giữ chốt giá hiện tại của linh kiện, đổi giá sau đó không làm đổi lượt giữ cũ, gửi lại cùng ref vẫn trả giá cũ.
      */
     public function test_reservation_snapshots_price_at_reserve_time(): void
     {

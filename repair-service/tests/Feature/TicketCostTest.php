@@ -12,7 +12,7 @@ class TicketCostTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Giá linh kiện được chốt từ lượt giữ vào phiếu; trong bảo hành khách trả 0 dù có phí công.
+     * Giá linh kiện được chốt từ lượt giữ vào phiếu, trong bảo hành khách trả 0 dù có phí công.
      */
     public function test_in_warranty_ticket_is_free(): void
     {
@@ -27,7 +27,7 @@ class TicketCostTest extends TestCase
     }
 
     /**
-     * Ngoài bảo hành: tổng = giá chốt x số lượng + phí công; sửa phí công tính lại, ghi lịch sử, không sinh thông báo.
+     * Ngoài bảo hành: tổng = giá chốt x số lượng + phí công, sửa phí công tính lại, ghi lịch sử, không sinh thông báo.
      */
     public function test_out_of_warranty_total_and_quote_history(): void
     {
@@ -47,7 +47,7 @@ class TicketCostTest extends TestCase
     }
 
     /**
-     * Phí công chỉ chỉnh được tới lúc sửa xong: phiếu đã trả khách, hủy hoặc thất bại thì 409; số âm hoặc quá lớn bị từ chối.
+     * Phí công chỉ chỉnh được tới lúc sửa xong: phiếu đã trả khách, hủy hoặc thất bại thì 409, số âm hoặc quá lớn bị từ chối.
      */
     public function test_quote_rules(): void
     {
@@ -68,7 +68,7 @@ class TicketCostTest extends TestCase
     }
 
     /**
-     * Phân công lưu id và tên kỹ thuật viên, ghi lịch sử, lọc được theo technician_id; chỉ khi phiếu đang tiếp nhận/sửa.
+     * Phân công lưu id và tên kỹ thuật viên, ghi lịch sử, lọc được theo technician_id, chỉ khi phiếu đang tiếp nhận/sửa.
      */
     public function test_assign_and_filter_by_technician(): void
     {

@@ -16,7 +16,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Tổng hợp số liệu từ cả ba dịch vụ; mỗi nguồn lỗi độc lập nên dịch vụ nào chết thì chỉ ô đó hiện "không lấy được".
+     * Tổng hợp số liệu từ cả ba dịch vụ. Mỗi nguồn lỗi độc lập nên dịch vụ nào chết thì chỉ ô đó hiện "không lấy được".
      *
      * @return View
      */

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy cả 5 dịch vụ và tiến trình relay outbox trên máy cá nhân; Ctrl-C để dừng tất cả.
+# Chạy cả 5 dịch vụ và tiến trình relay outbox trên máy cá nhân, Ctrl-C để dừng tất cả.
 # PHP_CLI_SERVER_WORKERS: artisan serve mặc định đơn luồng, gọi chéo dịch vụ sẽ bị treo nếu thiếu.
 cd "$(dirname "$0")" || exit 1
 export PHP_CLI_SERVER_WORKERS=${PHP_CLI_SERVER_WORKERS:-8}

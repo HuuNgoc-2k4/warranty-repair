@@ -23,7 +23,7 @@ class OutboxTest extends TestCase
     }
 
     /**
-     * Mỗi lần đổi trạng thái (trừ PENDING nội bộ) ghi đúng một sự kiện cùng giao dịch; gửi lại cùng key không ghi thêm.
+     * Mỗi lần đổi trạng thái (trừ PENDING nội bộ) ghi đúng một sự kiện cùng giao dịch, gửi lại cùng key không ghi thêm.
      */
     public function test_status_changes_enqueue_events(): void
     {
@@ -42,7 +42,7 @@ class OutboxTest extends TestCase
     }
 
     /**
-     * Hủy và thất bại cũng sinh sự kiện; thao tác bị từ chối (chuyển bước sai) thì không.
+     * Hủy và thất bại cũng sinh sự kiện, thao tác bị từ chối (chuyển bước sai) thì không.
      */
     public function test_cancel_failure_and_rejected_transition(): void
     {
@@ -58,7 +58,7 @@ class OutboxTest extends TestCase
     }
 
     /**
-     * Relay gửi theo thứ tự kèm event_id, đánh dấu SENT; lượt sau không gửi lại.
+     * Relay gửi theo thứ tự kèm event_id, đánh dấu SENT, lượt sau không gửi lại.
      */
     public function test_relay_sends_pending_events_once(): void
     {
@@ -80,7 +80,7 @@ class OutboxTest extends TestCase
     }
 
     /**
-     * Notification chết thì sự kiện nằm lại PENDING, dừng ở sự kiện đầu để giữ thứ tự; khi sống lại gửi đủ.
+     * Notification chết thì sự kiện nằm lại PENDING, dừng ở sự kiện đầu để giữ thứ tự, khi sống lại gửi đủ.
      */
     public function test_relay_keeps_order_and_recovers_after_outage(): void
     {

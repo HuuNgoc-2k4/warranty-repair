@@ -15,7 +15,7 @@ return new class extends Migration
             // Giá linh kiện lấy từ Inventory lúc giữ hàng (snapshot): null khi chưa giữ được
             $table->unsignedInteger('unit_price')->nullable()->after('qty');
             $table->unsignedInteger('labor_fee')->default(0)->after('unit_price');
-            // technician_id là id người dùng ở gateway (khác schema), không đặt khóa ngoại; tên lưu kèm để hiển thị
+            // technician_id là id người dùng ở gateway (khác schema), không đặt khóa ngoại, tên lưu kèm để hiển thị
             $table->unsignedBigInteger('technician_id')->nullable()->index()->after('labor_fee');
             $table->string('technician_name', 120)->nullable()->after('technician_id');
         });

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('devices', function (Blueprint $table) {
-            // Số lần đã sửa miễn phí trong bảo hành; đủ giới hạn thì hết quyền bảo hành dù còn hạn
+            // Số lần đã sửa miễn phí trong bảo hành, đủ giới hạn thì hết quyền bảo hành dù còn hạn
             $table->unsignedSmallInteger('repair_count')->default(0)->after('warranty_months');
         });
     }

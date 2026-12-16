@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Mỗi lần sửa bảo hành ghi một dòng; ref (T{ticketId}) UNIQUE để Repair gửi lại không đếm hai lần
+        // Mỗi lần sửa bảo hành ghi một dòng, ref (T{ticketId}) UNIQUE để Repair gửi lại không đếm hai lần
         Schema::create('warranty_repairs', function (Blueprint $table) {
             $table->id();
             $table->string('serial', 64)->index();

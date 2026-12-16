@@ -32,7 +32,7 @@ class WarrantyClient extends ServiceClient
     }
 
     /**
-     * Ghi nhận một lần sửa bảo hành đã xong; idempotent theo ref nên timeout rồi gửi lại không đếm hai lần.
+     * Ghi nhận một lần sửa bảo hành đã xong, idempotent theo ref nên timeout rồi gửi lại không đếm hai lần.
      *
      * @param string $serial
      * @param string $ref

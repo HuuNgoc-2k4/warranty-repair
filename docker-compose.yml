@@ -1,8 +1,8 @@
 # Chạy: docker compose up --build   (gateway http://localhost:8000)
-# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở ra máy các cổng 8000 (gateway, đổi bằng GATEWAY_PORT), 8101, 8102, 8103, 8104 (warranty, repair, inventory, notification); trong mạng Docker các dịch vụ vẫn gọi nhau ở 8001-8004.
+# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở ra máy các cổng 8000 (gateway, đổi bằng GATEWAY_PORT), 8101, 8102, 8103, 8104 (warranty, repair, inventory, notification), trong mạng Docker các dịch vụ vẫn gọi nhau ở 8001-8004.
 # Các dịch vụ gọi nhau qua nginx nhờ alias mạng (warranty-service, repair-service, inventory-service).
 # Biến trong environment ghi đè .env của từng app, nên .env local (127.0.0.1) không ảnh hưởng container.
-# Dùng chung một image PHP; mã nguồn mỗi app được mount vào /app.
+# Dùng chung một image PHP, mã nguồn mỗi app được mount vào /app.
 
 x-php: &php
   build:

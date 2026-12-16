@@ -45,7 +45,7 @@ class TicketLookupTest extends TestCase
     }
 
     /**
-     * Thiếu hoặc sai định dạng bị từ chối; cần service key như mọi endpoint.
+     * Thiếu hoặc sai định dạng bị từ chối, cần service key như mọi endpoint.
      */
     public function test_validation_and_service_key(): void
     {

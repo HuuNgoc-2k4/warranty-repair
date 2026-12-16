@@ -51,7 +51,7 @@ class OutboxService
 
     /**
      * Gửi các sự kiện đang chờ sang notification-service theo thứ tự. Dịch vụ nhận lỗi/không trả lời thì dừng lượt này
-     * (giữ thứ tự, lượt sau thử lại từ sự kiện cũ nhất); bị từ chối vì dữ liệu sai thì đánh dấu DEAD và đi tiếp.
+     * (giữ thứ tự, lượt sau thử lại từ sự kiện cũ nhất), bị từ chối vì dữ liệu sai thì đánh dấu DEAD và đi tiếp.
      * Gửi lại an toàn vì bên nhận khử trùng theo event_id (giao ít nhất một lần).
      *
      * @return array{sent: int, failed: int}

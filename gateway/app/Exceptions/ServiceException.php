@@ -5,7 +5,7 @@ namespace App\Exceptions;
 use Exception;
 
 /**
- * Lỗi khi gọi dịch vụ phía sau gateway; message đã là tiếng Việt để hiển thị cho nhân viên.
+ * Lỗi khi gọi dịch vụ phía sau gateway, message đã là tiếng Việt để hiển thị cho nhân viên.
  */
 class ServiceException extends Exception
 {

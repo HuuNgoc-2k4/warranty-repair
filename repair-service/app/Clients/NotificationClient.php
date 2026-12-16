@@ -21,7 +21,7 @@ class NotificationClient extends ServiceClient
     }
 
     /**
-     * Gửi một sự kiện; idempotent theo event_id nên gửi lại an toàn.
+     * Gửi một sự kiện, idempotent theo event_id nên gửi lại an toàn.
      *
      * @param array $event event_id, type, ticket_id, serial, customer, to_status
      * @return array

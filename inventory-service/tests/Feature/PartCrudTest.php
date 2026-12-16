@@ -21,7 +21,7 @@ class PartCrudTest extends TestCase
     }
 
     /**
-     * Thêm linh kiện trả 201 kèm tồn kho ban đầu; thiếu key bị từ chối.
+     * Thêm linh kiện trả 201 kèm tồn kho ban đầu, thiếu key bị từ chối.
      */
     public function test_creates_part(): void
     {
@@ -71,7 +71,7 @@ class PartCrudTest extends TestCase
     }
 
     /**
-     * Ảnh mới thay ảnh cũ (xoá byte cũ); không gửi ảnh thì giữ nguyên; reset_image bỏ ảnh.
+     * Ảnh mới thay ảnh cũ (xoá byte cũ), không gửi ảnh thì giữ nguyên, reset_image bỏ ảnh.
      */
     public function test_update_replaces_keeps_or_resets_image(): void
     {
@@ -143,7 +143,7 @@ class PartCrudTest extends TestCase
     }
 
     /**
-     * Không cho giảm kho âm; thông tin cũng không bị đổi vì cùng một giao dịch.
+     * Không cho giảm kho âm, thông tin cũng không bị đổi vì cùng một giao dịch.
      */
     public function test_cannot_adjust_stock_below_zero(): void
     {

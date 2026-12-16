@@ -39,6 +39,10 @@ Chạy cả hệ thống: `./run-all.sh` (local) hoặc `docker compose up --bui
 - **English only**: MỌI identifier trong code (method, biến, hằng, route URI, action string, cột DB) phải là tiếng Anh — KHÔNG dùng viết tắt tiếng Việt.
 - Tiếng Việt chỉ dùng cho: nhãn UI, flash message, message lỗi trả về, message của Validator, comment inline.
 
+## Văn phong text
+- KHÔNG dùng gạch dài (– hoặc —) và dấu chấm phẩy (;) trong mọi text của dự án: nhãn UI, flash message, message lỗi, comment, tài liệu, Postman, slogan, tên tuyến, ô kỳ vọng. Nối ý bằng dấu phẩy, dấu hai chấm, dấu chấm hoặc xuống dòng. Khoảng số dùng gạch ngắn (vd "15-30 giây"). Chỉ áp dụng cho văn bản, cú pháp code (`;` cuối câu lệnh JS/PHP) giữ nguyên.
+- Ô trống trong bảng/danh sách hiển thị bằng chuỗi rỗng hoặc "Chưa có", không dùng "—".
+
 ## PHP Style
 - **Toán tử phủ định** viết liền `!$var`, KHÔNG có dấu cách `! $var`.
 - **Trailing comma**: KHÔNG viết dấu phẩy ở phần tử cuối trong array/argument nhiều dòng.

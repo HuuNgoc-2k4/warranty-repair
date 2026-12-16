@@ -18,7 +18,7 @@ return new class extends Migration
             $table->integer('balance_after');
             // ref của lượt giữ (T{ticketId}) nếu biến động đến từ phiếu
             $table->string('ref', 64)->nullable()->index();
-            // Người thao tác (X-User từ gateway); null khi hệ thống tự ghi
+            // Người thao tác (X-User từ gateway), null khi hệ thống tự ghi
             $table->string('actor', 120)->nullable();
             $table->string('note')->nullable();
             $table->timestamps();

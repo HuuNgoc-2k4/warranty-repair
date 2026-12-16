@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('reservations', function (Blueprint $table) {
             $table->id();
-            // ref do Repair Service sinh ra (T{ticketId}); UNIQUE để gửi lại không giữ kho hai lần
+            // ref do Repair Service sinh ra (T{ticketId}), UNIQUE để gửi lại không giữ kho hai lần
             $table->string('ref', 64)->unique();
             $table->unsignedBigInteger('part_id')->index();
             $table->unsignedInteger('qty');

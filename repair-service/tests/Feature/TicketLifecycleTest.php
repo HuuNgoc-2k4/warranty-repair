@@ -20,7 +20,7 @@ class TicketLifecycleTest extends TestCase
     }
 
     /**
-     * Đi hết vòng đời; sang REPAIRING thì Inventory đánh dấu đã dùng linh kiện.
+     * Đi hết vòng đời, sang REPAIRING thì Inventory đánh dấu đã dùng linh kiện.
      */
     public function test_full_lifecycle(): void
     {
@@ -96,7 +96,7 @@ class TicketLifecycleTest extends TestCase
     }
 
     /**
-     * Consume timeout và không tra được: không đoán, phiếu giữ RECEIVED; gửi lại sau khi kho hoạt động thì thành công.
+     * Consume timeout và không tra được: không đoán, phiếu giữ RECEIVED, gửi lại sau khi kho hoạt động thì thành công.
      */
     public function test_consume_unknown_state_keeps_ticket_and_retry_succeeds(): void
     {

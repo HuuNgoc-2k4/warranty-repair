@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
-            // event_id do Repair sinh (outbox); UNIQUE để nhận lại cùng sự kiện không gửi tin hai lần
+            // event_id do Repair sinh (outbox), UNIQUE để nhận lại cùng sự kiện không gửi tin hai lần
             $table->string('event_id', 64)->unique();
             $table->string('type', 32)->index();
             $table->unsignedBigInteger('ticket_id')->index();

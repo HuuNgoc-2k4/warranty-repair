@@ -10,7 +10,7 @@ class WarrantyRepairCountTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Phiếu trong bảo hành khi sửa xong thì báo Warranty đúng một lần theo ref T{id}; chỉ lúc DONE, không phải REPAIRING.
+     * Phiếu trong bảo hành khi sửa xong thì báo Warranty đúng một lần theo ref T{id}, chỉ lúc DONE, không phải REPAIRING.
      */
     public function test_done_in_warranty_records_repair_once(): void
     {

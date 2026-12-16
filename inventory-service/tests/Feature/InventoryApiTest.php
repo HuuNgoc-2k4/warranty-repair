@@ -64,7 +64,7 @@ class InventoryApiTest extends TestCase
     }
 
     /**
-     * Linh kiện cuối cùng chỉ giữ được một lần; ref khác bị từ chối.
+     * Linh kiện cuối cùng chỉ giữ được một lần, ref khác bị từ chối.
      */
     public function test_last_part_goes_to_first_reservation_only(): void
     {
@@ -90,7 +90,7 @@ class InventoryApiTest extends TestCase
     }
 
     /**
-     * Trả linh kiện cộng lại kho; trả lần hai không cộng thêm.
+     * Trả linh kiện cộng lại kho, trả lần hai không cộng thêm.
      */
     public function test_release_restores_stock_once(): void
     {
@@ -114,7 +114,7 @@ class InventoryApiTest extends TestCase
     }
 
     /**
-     * Đã dùng thì không trả lại được; dùng lần hai trả kết quả cũ.
+     * Đã dùng thì không trả lại được, dùng lần hai trả kết quả cũ.
      */
     public function test_consume_then_release_is_rejected(): void
     {
@@ -131,7 +131,7 @@ class InventoryApiTest extends TestCase
     }
 
     /**
-     * Đã trả thì không dùng được; ref lạ trả 404.
+     * Đã trả thì không dùng được, ref lạ trả 404.
      */
     public function test_consume_released_or_unknown(): void
     {

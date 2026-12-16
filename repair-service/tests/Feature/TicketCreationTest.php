@@ -238,7 +238,7 @@ class TicketCreationTest extends TestCase
     }
 
     /**
-     * Đối soát: kho hết hàng thì phiếu thất bại; Inventory vẫn chết thì để nguyên PENDING.
+     * Đối soát: kho hết hàng thì phiếu thất bại, Inventory vẫn chết thì để nguyên PENDING.
      */
     public function test_reconcile_failed_and_still_pending(): void
     {

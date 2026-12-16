@@ -21,7 +21,7 @@ class InventoryClient extends ServiceClient
     }
 
     /**
-     * Giữ linh kiện; idempotent theo ref nên gửi lại an toàn.
+     * Giữ linh kiện, idempotent theo ref nên gửi lại an toàn.
      *
      * @param string $ref
      * @param int $partId
@@ -35,7 +35,7 @@ class InventoryClient extends ServiceClient
     }
 
     /**
-     * Tra lượt giữ; dùng khi reserve/release chưa rõ kết quả.
+     * Tra lượt giữ, dùng khi reserve/release chưa rõ kết quả.
      *
      * @param string $ref
      * @return array

@@ -29,7 +29,7 @@ class TicketService
     protected const ASSIGNABLE_STATUSES = ['RECEIVED', 'REPAIRING'];
 
     /**
-     * Phí công còn chỉnh được tới lúc sửa xong; trả khách rồi thì chốt.
+     * Phí công còn chỉnh được tới lúc sửa xong, trả khách rồi thì chốt.
      */
     protected const QUOTABLE_STATUSES = ['RECEIVED', 'REPAIRING', 'DONE'];
 
@@ -85,7 +85,7 @@ class TicketService
             throw new BusinessException('Không tìm thấy phiếu với mã và số điện thoại này.', 'ticket_not_found', 404);
         }
 
-        // Chỉ các lần đổi trạng thái; dòng cùng trạng thái là ghi chú nội bộ
+        // Chỉ các lần đổi trạng thái, dòng cùng trạng thái là ghi chú nội bộ
         $timeline = $ticket->events()->orderBy('id')->get()
             ->filter(fn ($event) => $event->from_status !== $event->to_status)
             ->map(fn ($event) => ['status' => $event->to_status, 'at' => $event->created_at->toIso8601String()])
@@ -112,7 +112,7 @@ class TicketService
     }
 
     /**
-     * Phân công (hoặc đổi) kỹ thuật viên; tên được lưu kèm để hiển thị mà không phải gọi gateway.
+     * Phân công (hoặc đổi) kỹ thuật viên, tên được lưu kèm để hiển thị mà không phải gọi gateway.
      *
      * @param int $id
      * @param int $technicianId
@@ -165,7 +165,7 @@ class TicketService
             array_fill_keys(array_column(TicketStatus::cases(), 'value'), 0),
             $this->tickets->countByStatus()
         );
-        // Chỉ phiếu đã giữ được linh kiện mới tính là "đã dùng"; PENDING/FAILED/CANCELLED thì kho đã trả hoặc chưa trừ
+        // Chỉ phiếu đã giữ được linh kiện mới tính là "đã dùng", PENDING/FAILED/CANCELLED thì kho đã trả hoặc chưa trừ
         $usedStatuses = [
             TicketStatus::RECEIVED->value,
             TicketStatus::REPAIRING->value,
@@ -244,7 +244,7 @@ class TicketService
     }
 
     /**
-     * Đổi trạng thái theo vòng đời; sang REPAIRING thì xác nhận dùng linh kiện ở Inventory.
+     * Đổi trạng thái theo vòng đời, sang REPAIRING thì xác nhận dùng linh kiện ở Inventory.
      *
      * @param int $id
      * @param string $to
@@ -264,13 +264,13 @@ class TicketService
                 throw new BusinessException("Không thể chuyển phiếu từ {$ticket->status} sang {$to}.", 'invalid_transition', 422);
             }
 
-            // Lỗi chắc chắn làm rollback, phiếu giữ nguyên; consume idempotent nên client gửi lại an toàn
+            // Lỗi chắc chắn làm rollback, phiếu giữ nguyên, consume idempotent nên client gửi lại an toàn
             if ($to === TicketStatus::REPAIRING->value) {
                 $this->consumeParts($ticket, $simulate);
             }
 
             // Sửa xong trong bảo hành thì tính một lần vào hạn mức sửa miễn phí của thiết bị.
-            // Idempotent theo ref; Warranty không trả lời thì rollback để client gửi lại, không đếm thiếu
+            // Idempotent theo ref, Warranty không trả lời thì rollback để client gửi lại, không đếm thiếu
             if ($to === TicketStatus::DONE->value && $ticket->in_warranty) {
                 $this->warranty->recordRepair($ticket->serial, $this->refOf($ticket));
             }
@@ -339,7 +339,7 @@ class TicketService
     }
 
     /**
-     * Giữ linh kiện cho phiếu mới. Từ chối rõ ràng → FAILED ngay; chưa rõ kết quả → tra lại rồi mới quyết định.
+     * Giữ linh kiện cho phiếu mới. Từ chối rõ ràng → FAILED ngay, chưa rõ kết quả → tra lại rồi mới quyết định.
      *
      * @param Ticket $ticket
      * @param string|null $simulate
@@ -367,8 +367,8 @@ class TicketService
     }
 
     /**
-     * Xử lý trạng thái chưa rõ của lệnh giữ linh kiện: tra lượt giữ; chưa có thì gửi lại cùng ref (idempotent);
-     * vẫn lỗi thì tra lần nữa. Chỉ FAILED khi chắc chắn kho không có lượt giữ; không tra được thì để PENDING cho đối soát.
+     * Xử lý trạng thái chưa rõ của lệnh giữ linh kiện: tra lượt giữ, chưa có thì gửi lại cùng ref (idempotent),
+     * vẫn lỗi thì tra lần nữa. Chỉ FAILED khi chắc chắn kho không có lượt giữ, không tra được thì để PENDING cho đối soát.
      *
      * @param Ticket $ticket
      * @param string|null $simulate
@@ -404,7 +404,7 @@ class TicketService
     }
 
     /**
-     * Trả linh kiện; timeout thì tra lượt giữ: nếu thực ra đã được trả thì coi như thành công.
+     * Trả linh kiện, timeout thì tra lượt giữ: nếu thực ra đã được trả thì coi như thành công.
      *
      * @param Ticket $ticket
      * @param string|null $simulate
@@ -426,7 +426,7 @@ class TicketService
     }
 
     /**
-     * Xác nhận dùng linh kiện; timeout thì tra lượt giữ: nếu thực ra đã CONSUMED thì coi như thành công,
+     * Xác nhận dùng linh kiện, timeout thì tra lượt giữ: nếu thực ra đã CONSUMED thì coi như thành công,
      * nếu không thì để phiếu giữ nguyên (không đi tiếp khi chưa chắc kho đã ghi nhận).
      *
      * @param Ticket $ticket
@@ -449,7 +449,7 @@ class TicketService
     }
 
     /**
-     * Tra lượt giữ linh kiện; null nghĩa là Inventory xác nhận chưa có.
+     * Tra lượt giữ linh kiện, null nghĩa là Inventory xác nhận chưa có.
      *
      * @param string $ref
      * @return array|null
@@ -526,7 +526,7 @@ class TicketService
     }
 
     /**
-     * Đổi trạng thái có điều kiện, ghi lịch sử và đưa sự kiện vào outbox trong một giao dịch;
+     * Đổi trạng thái có điều kiện, ghi lịch sử và đưa sự kiện vào outbox trong một giao dịch,
      * nếu luồng khác đã đổi trước (transition trả false) thì không ghi gì để khỏi trùng lịch sử/thông báo.
      *
      * @param Ticket $ticket

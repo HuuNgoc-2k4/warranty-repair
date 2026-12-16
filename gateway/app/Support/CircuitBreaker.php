@@ -27,7 +27,7 @@ class CircuitBreaker
     }
 
     /**
-     * Ghi nhận một lần lỗi (mất kết nối, timeout, 5xx); đủ ngưỡng thì mở mạch.
+     * Ghi nhận một lần lỗi (mất kết nối, timeout, 5xx), đủ ngưỡng thì mở mạch.
      *
      * @param string $service
      * @return void

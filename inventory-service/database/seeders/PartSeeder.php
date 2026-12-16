@@ -11,8 +11,8 @@ use Illuminate\Database\Seeder;
 class PartSeeder extends Seeder
 {
     /**
-     * Linh kiện mẫu; "Mainboard" chỉ còn 1 để thử tranh chấp linh kiện cuối.
-     * Tồn kho chỉ đặt khi tạo mới (seed lại khi khởi động lại không làm lệch kho so với các lượt giữ); thông tin danh mục thì cập nhật mỗi lần.
+     * Linh kiện mẫu, "Mainboard" chỉ còn 1 để thử tranh chấp linh kiện cuối.
+     * Tồn kho chỉ đặt khi tạo mới (seed lại khi khởi động lại không làm lệch kho so với các lượt giữ), thông tin danh mục thì cập nhật mỗi lần.
      *
      * @return void
      */
