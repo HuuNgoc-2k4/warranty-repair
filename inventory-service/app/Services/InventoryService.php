@@ -32,6 +32,11 @@ class InventoryService
     protected const IMAGE_CACHE_SECONDS = 86400;
 
     /**
+     * Ghi chú mặc định của dòng sổ khi nhập thêm mà không nhập ghi chú.
+     */
+    protected const DEFAULT_STOCK_IN_NOTE = 'Nhập kho';
+
+    /**
      * Số dòng lịch sử xuất nhập kho trả về cho một linh kiện.
      */
     public const MOVEMENT_LIMIT = 50;
@@ -85,7 +90,7 @@ class InventoryService
     }
 
     /**
-     * Thêm linh kiện mới; tên đã có thì báo trùng (gửi lại không tạo bản thứ hai).
+     * Thêm linh kiện mới, tên đã có thì báo trùng (gửi lại không tạo bản thứ hai).
      *
      * @param array $data name, available và thông tin danh mục
      * @param UploadedFile|null $image Ảnh tải lên, null thì để trống (giao diện dùng ảnh mẫu)
@@ -115,9 +120,9 @@ class InventoryService
     }
 
     /**
-     * Sửa thông tin linh kiện; stock_delta (nếu có) cộng/trừ kho nguyên tử cùng giao dịch,
+     * Sửa thông tin linh kiện, stock_delta (nếu có) cộng/trừ kho nguyên tử cùng giao dịch,
      * không ghi đè số tồn tuyệt đối để khỏi lệch với lượt giữ đang chạy.
-     * Ảnh mới thay ảnh cũ, resetImage bỏ ảnh về trạng thái trống; không truyền gì thì giữ nguyên.
+     * Ảnh mới thay ảnh cũ, resetImage bỏ ảnh về trạng thái trống, không truyền gì thì giữ nguyên.
      *
      * @param int $id
      * @param array $data thông tin danh mục, có thể kèm stock_delta
@@ -171,6 +176,27 @@ class InventoryService
     }
 
     /**
+     * Nhập thêm hàng vào kho: cộng tồn nguyên tử và ghi sổ ADJUST_IN cùng giao dịch.
+     *
+     * @param int $id
+     * @param int $quantity
+     * @param string|null $note Ghi chú nhập hàng (nhà cung cấp, số phiếu nhập...), trống thì ghi "Nhập kho"
+     * @return Part
+     * @throws BusinessException
+     */
+    public function receiveStock(int $id, int $quantity, ?string $note = null): Part
+    {
+        $part = $this->findPart($id);
+
+        return DB::transaction(function () use ($part, $quantity, $note) {
+            $this->parts->increment($part->id, $quantity);
+            $this->recordMovement($part->id, StockMovementType::ADJUST_IN, $quantity, null, $note ?: self::DEFAULT_STOCK_IN_NOTE);
+
+            return $part->refresh();
+        });
+    }
+
+    /**
      * Trả byte ảnh của linh kiện (phục vụ có kiểm soát qua X-Service-Key, không để file trong public/).
      *
      * @param int $id
@@ -189,7 +215,7 @@ class InventoryService
     }
 
     /**
-     * Ẩn linh kiện khỏi danh mục (không xoá dòng); idempotent. Lượt giữ cũ vẫn trả/dùng được.
+     * Ẩn linh kiện khỏi danh mục (không xoá dòng), idempotent. Lượt giữ cũ vẫn trả/dùng được.
      *
      * @param int $id
      * @return Part
@@ -226,7 +252,7 @@ class InventoryService
     }
 
     /**
-     * Ghi một dòng vào sổ xuất nhập kho; gọi trong cùng giao dịch với lệnh đổi kho để sổ và số tồn không lệch nhau.
+     * Ghi một dòng vào sổ xuất nhập kho, gọi trong cùng giao dịch với lệnh đổi kho để sổ và số tồn không lệch nhau.
      *
      * @param int $partId
      * @param StockMovementType $type
@@ -257,7 +283,7 @@ class InventoryService
     }
 
     /**
-     * Giữ linh kiện; idempotent theo ref (gửi lại trả lượt giữ cũ, không trừ kho lần nữa). Giá hiện tại được chốt vào lượt giữ.
+     * Giữ linh kiện, idempotent theo ref (gửi lại trả lượt giữ cũ, không trừ kho lần nữa). Giá hiện tại được chốt vào lượt giữ.
      *
      * @param string $ref
      * @param int $partId
@@ -299,7 +325,7 @@ class InventoryService
     }
 
     /**
-     * Trả linh kiện về kho; idempotent (đã trả rồi thì trả lại kết quả cũ).
+     * Trả linh kiện về kho, idempotent (đã trả rồi thì trả lại kết quả cũ).
      *
      * @param string $ref
      * @return Reservation
@@ -328,7 +354,7 @@ class InventoryService
     }
 
     /**
-     * Xác nhận đã dùng linh kiện (RESERVED → CONSUMED); idempotent, không cho dùng lượt đã trả.
+     * Xác nhận đã dùng linh kiện (RESERVED → CONSUMED), idempotent, không cho dùng lượt đã trả.
      *
      * @param string $ref
      * @return Reservation

@@ -44,29 +44,21 @@ class InventoryController extends Controller
     }
 
     /**
-     * Lịch sử xuất nhập kho của một linh kiện.
+     * Nội dung drawer lịch sử xuất nhập kho của một linh kiện (trang kho tải bằng fetch).
      *
      * @param int $id
-     * @return View|RedirectResponse
+     * @return View
      */
-    public function movements(int $id): View|RedirectResponse
+    public function movements(int $id): View
     {
         try {
             $part = $this->services->part($id);
             $movements = $this->services->partMovements($id);
         } catch (ServiceException $e) {
-            return redirect()->route('inventory.index')->with('error', $e->getMessage());
+            return view('inventory.partials.movements', ['error' => $e->getMessage()]);
         }
 
-        return view('inventory.movements', ['part' => $part, 'movements' => $movements]);
-    }
-
-    /**
-     * @return View
-     */
-    public function create(): View
-    {
-        return view('inventory.form', ['part' => null]);
+        return view('inventory.partials.movements', ['part' => $part, 'movements' => $movements]);
     }
 
     /**
@@ -82,7 +74,7 @@ class InventoryController extends Controller
             return back()->withInput()->withErrors($validator);
         }
 
-        // 2. Gọi Inventory tạo linh kiện (ảnh do Inventory lưu; không có ảnh thì để trống, giao diện dùng ảnh mẫu theo loại)
+        // 2. Gọi Inventory tạo linh kiện (ảnh do Inventory lưu, không có ảnh thì để trống, giao diện dùng ảnh mẫu theo loại)
         try {
             $part = $this->services->createPart(Arr::except($input, ['image']), $request->file('image'));
         } catch (ServiceException $e) {
@@ -91,21 +83,6 @@ class InventoryController extends Controller
 
         // 3. Phản hồi
         return redirect()->route('inventory.index')->with('success', "Đã thêm linh kiện {$part['name']}.");
-    }
-
-    /**
-     * @param int $id
-     * @return View|RedirectResponse
-     */
-    public function edit(int $id): View|RedirectResponse
-    {
-        try {
-            $part = $this->services->part($id);
-        } catch (ServiceException $e) {
-            return redirect()->route('inventory.index')->with('error', $e->getMessage());
-        }
-
-        return view('inventory.form', ['part' => $part]);
     }
 
     /**
@@ -134,6 +111,35 @@ class InventoryController extends Controller
     }
 
     /**
+     * Nhập thêm hàng vào kho, xong quay lại trang kho và mở lại drawer lịch sử của linh kiện đó.
+     *
+     * @param Request $request
+     * @param int $id
+     * @return RedirectResponse
+     */
+    public function stockIn(Request $request, int $id): RedirectResponse
+    {
+        $back = redirect()->route('inventory.index', ['part' => $id]);
+
+        // 1. Validate dữ liệu
+        $input = $request->only(['quantity', 'note']);
+        $validator = $this->partValidator->stockInValidator($input);
+        if ($validator->fails()) {
+            return $back->withErrors($validator);
+        }
+
+        // 2. Gọi Inventory cộng kho
+        try {
+            $part = $this->services->stockIn($id, (int) $input['quantity'], $input['note'] ?? null);
+        } catch (ServiceException $e) {
+            return $back->with('error', $e->getMessage());
+        }
+
+        // 3. Phản hồi
+        return $back->with('success', "Đã nhập thêm {$input['quantity']} {$part['name']}, còn {$part['available']}.");
+    }
+
+    /**
      * @param int $id
      * @return RedirectResponse
      */
@@ -149,7 +155,7 @@ class InventoryController extends Controller
     }
 
     /**
-     * Phục vụ ảnh linh kiện lấy từ Inventory (cần đăng nhập); chưa có ảnh thì 404 và giao diện dùng ảnh mẫu.
+     * Phục vụ ảnh linh kiện lấy từ Inventory (cần đăng nhập), chưa có ảnh thì 404 và giao diện dùng ảnh mẫu.
      *
      * @param int $id
      * @return Response

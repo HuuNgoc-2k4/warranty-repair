@@ -104,7 +104,56 @@ class InventoryManageTest extends TestCase
     }
 
     /**
-     * Ảnh tải lên được gửi sang Inventory dạng multipart; gateway không tự lưu file.
+     * Nhập thêm: validate ở gateway, gửi quantity và note sang Inventory rồi quay lại trang kho mở drawer của linh kiện.
+     */
+    public function test_stock_in_part(): void
+    {
+        Http::fake(['inventory.test/*' => Http::response(['data' => $this->partData(['available' => 17])])]);
+
+        $this->actingAs($this->makeUser('ADMIN'))->post('/inventory/3/stock-in', ['quantity' => '10', 'note' => 'Lô NCC A'])
+            ->assertRedirect(route('inventory.index', ['part' => 3]))
+            ->assertSessionHas('success', 'Đã nhập thêm 10 RAM 16GB, còn 17.');
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_ends_with($request->url(), '/parts/3/stock-in')
+            && $request['quantity'] === 10 && $request['note'] === 'Lô NCC A');
+    }
+
+    /**
+     * Số lượng nhập thêm sai bị chặn ngay ở gateway, lỗi từ Inventory hiện thành thông báo, không gửi khi không hợp lệ.
+     */
+    public function test_stock_in_validates_and_shows_inventory_error(): void
+    {
+        Http::fake(['inventory.test/*' => Http::response(['message' => 'Linh kiện không tồn tại.', 'error_code' => 'part_not_found'], 404)]);
+        $this->actingAs($this->makeUser('ADMIN'));
+
+        foreach (['', '0', '-1', 'abc', '100001'] as $quantity) {
+            $this->post('/inventory/3/stock-in', ['quantity' => $quantity])->assertSessionHasErrors('quantity');
+        }
+        Http::assertNothingSent();
+
+        $this->post('/inventory/3/stock-in', ['quantity' => '2'])->assertRedirect(route('inventory.index', ['part' => 3]))
+            ->assertSessionHas('error', 'Linh kiện không tồn tại.');
+    }
+
+    /**
+     * Chỉ người có quyền quản lý kho mới nhập thêm, và nút Nhập thêm chỉ hiện cho họ.
+     */
+    public function test_stock_in_requires_manage_permission(): void
+    {
+        Http::fake([
+            'inventory.test/parts/3/movements' => Http::response(['data' => []]),
+            'inventory.test/parts/3' => Http::response(['data' => $this->partData()]),
+            'inventory.test/parts' => Http::response(['data' => [$this->partData()]])
+        ]);
+
+        $this->actingAs($this->makeUser('STAFF'))->post('/inventory/3/stock-in', ['quantity' => '2'])->assertForbidden();
+        $this->get('/inventory')->assertDontSee('stock-in-form', false);
+        $this->get('/inventory/3/movements')->assertDontSee('data-stock-in', false);
+    }
+
+    /**
+     * Ảnh tải lên được gửi sang Inventory dạng multipart, gateway không tự lưu file.
      */
     public function test_store_sends_uploaded_image_to_inventory(): void
     {

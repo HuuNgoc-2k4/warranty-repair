@@ -22,7 +22,7 @@ class StockMovementTest extends TestCase
     }
 
     /**
-     * Thêm linh kiện ghi dòng nhập ban đầu; tồn 0 thì không ghi.
+     * Thêm linh kiện ghi dòng nhập ban đầu, tồn 0 thì không ghi.
      */
     public function test_create_part_records_initial_movement(): void
     {
@@ -35,7 +35,7 @@ class StockMovementTest extends TestCase
     }
 
     /**
-     * Điều chỉnh tay ghi nhập/xuất kèm người thao tác; điều chỉnh lỗi (quá số tồn) không để lại dòng nào.
+     * Điều chỉnh tay ghi nhập/xuất kèm người thao tác, điều chỉnh lỗi (quá số tồn) không để lại dòng nào.
      */
     public function test_adjustment_records_movement_and_failed_adjustment_leaves_none(): void
     {
@@ -53,7 +53,43 @@ class StockMovementTest extends TestCase
     }
 
     /**
-     * Giữ, trả, dùng ghi đúng dòng theo ref; gửi lại cùng ref không ghi thêm.
+     * Nhập thêm cộng kho, ghi dòng ADJUST_IN kèm ghi chú và người thao tác, không ghi chú thì dùng "Nhập kho".
+     */
+    public function test_stock_in_adds_stock_and_records_movement(): void
+    {
+        $part = $this->makePart(5);
+        $headers = $this->serviceHeaders() + ['X-User' => 'admin@gmail.com'];
+
+        $this->postJson("/parts/{$part->id}/stock-in", ['quantity' => 10, 'note' => 'Lô NCC A'], $headers)
+            ->assertOk()->assertJsonPath('data.available', 15);
+        $this->postJson("/parts/{$part->id}/stock-in", ['quantity' => 1], $headers)->assertOk()->assertJsonPath('data.available', 16);
+
+        $this->assertSame(['Lô NCC A', 'Nhập kho'], StockMovement::query()->where('part_id', $part->id)->orderBy('id')->pluck('note')->all());
+        $this->assertSame([
+            ['type' => 'ADJUST_IN', 'quantity' => 10, 'balance_after' => 15, 'ref' => null, 'actor' => 'admin@gmail.com'],
+            ['type' => 'ADJUST_IN', 'quantity' => 1, 'balance_after' => 16, 'ref' => null, 'actor' => 'admin@gmail.com']
+        ], $this->movementsOf($part->id));
+    }
+
+    /**
+     * Nhập thêm chặn số lượng không hợp lệ và linh kiện không tồn tại, không để lại dòng sổ nào.
+     */
+    public function test_stock_in_validates_quantity_and_part(): void
+    {
+        $part = $this->makePart(5);
+
+        foreach ([0, -3, 'abc', null, 100001] as $quantity) {
+            $this->postJson("/parts/{$part->id}/stock-in", ['quantity' => $quantity], $this->serviceHeaders())
+                ->assertStatus(422)->assertJsonPath('error_code', 'validation_failed');
+        }
+        $this->postJson('/parts/9999/stock-in', ['quantity' => 2], $this->serviceHeaders())->assertNotFound();
+
+        $this->assertSame(5, $part->refresh()->available);
+        $this->assertSame([], $this->movementsOf($part->id));
+    }
+
+    /**
+     * Giữ, trả, dùng ghi đúng dòng theo ref, gửi lại cùng ref không ghi thêm.
      */
     public function test_reservation_lifecycle_records_movements_once(): void
     {
@@ -89,7 +125,7 @@ class StockMovementTest extends TestCase
     }
 
     /**
-     * GET /parts/{id}/movements trả mới nhất trước; linh kiện lạ trả 404.
+     * GET /parts/{id}/movements trả mới nhất trước, linh kiện lạ trả 404.
      */
     public function test_movements_endpoint_lists_newest_first(): void
     {

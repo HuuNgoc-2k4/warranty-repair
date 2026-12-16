@@ -111,6 +111,30 @@ class PartController extends Controller
     }
 
     /**
+     * Nhập thêm hàng vào kho của một linh kiện.
+     *
+     * @param Request $request
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function stockIn(Request $request, int $id): JsonResponse
+    {
+        // 1. Chỉ lấy field cần
+        $input = $request->only(['quantity', 'note']);
+
+        // 2. Validate dữ liệu
+        $validator = $this->partValidator->stockInValidator($input);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->first());
+        }
+
+        // 3. Gọi Service xử lý và phản hồi
+        $part = $this->inventoryService->receiveStock($id, (int) $input['quantity'], $input['note'] ?? null);
+
+        return response()->json(['data' => $part]);
+    }
+
+    /**
      * @param int $id
      * @return JsonResponse
      */

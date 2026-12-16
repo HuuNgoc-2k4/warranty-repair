@@ -37,6 +37,18 @@ class PartValidator
     }
 
     /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function stockInValidator(array $input)
+    {
+        return Validator::make($input, [
+            'quantity' => 'required|integer|min:1|max:'.self::MAX_STOCK,
+            'note' => 'nullable|string|max:255'
+        ], $this->messages());
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function infoRules(): array
@@ -78,6 +90,11 @@ class PartValidator
             'available.integer' => 'Số lượng phải là số nguyên.',
             'available.min' => 'Số lượng không được âm.',
             'available.max' => 'Số lượng quá lớn.',
+            'quantity.required' => 'Vui lòng nhập số lượng nhập thêm.',
+            'quantity.integer' => 'Số lượng nhập thêm phải là số nguyên.',
+            'quantity.min' => 'Số lượng nhập thêm phải từ 1 trở lên.',
+            'quantity.max' => 'Số lượng nhập thêm quá lớn.',
+            'note.max' => 'Ghi chú tối đa 255 ký tự.',
             'stock_delta.integer' => 'Số lượng điều chỉnh phải là số nguyên.',
             'stock_delta.between' => 'Số lượng điều chỉnh quá lớn.'
         ];

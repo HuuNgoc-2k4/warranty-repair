@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/inventory/{id}/movements', [InventoryController::class, 'movements'])->whereNumber('id')->name('inventory.movements');
     Route::get('/inventory/{id}/image', [InventoryController::class, 'image'])->whereNumber('id')->name('inventory.image');
     Route::middleware('can:'.UserRole::ABILITY_MANAGE_INVENTORY)->group(function () {
+        Route::post('/inventory/{id}/stock-in', [InventoryController::class, 'stockIn'])->whereNumber('id')->name('inventory.stock-in');
         Route::get('/inventory/create', [InventoryController::class, 'create'])->name('inventory.create');
         Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
         Route::get('/inventory/{id}/edit', [InventoryController::class, 'edit'])->whereNumber('id')->name('inventory.edit');

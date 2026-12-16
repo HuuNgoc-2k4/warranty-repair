@@ -145,6 +145,19 @@ class ServiceGateway
     }
 
     /**
+     * Nhập thêm hàng vào kho của một linh kiện.
+     *
+     * @param int $id
+     * @param int $quantity
+     * @param string|null $note
+     * @return array
+     */
+    public function stockIn(int $id, int $quantity, ?string $note = null): array
+    {
+        return $this->call('inventory', 'POST', "/parts/{$id}/stock-in", ['quantity' => $quantity, 'note' => $note])['data'];
+    }
+
+    /**
      * @param int $id
      * @return array
      */
