@@ -30,4 +30,16 @@ class WarrantyClient extends ServiceClient
     {
         return $this->send('GET', '/warranty/'.rawurlencode($serial));
     }
+
+    /**
+     * Ghi nhận một lần sửa bảo hành đã xong; idempotent theo ref nên timeout rồi gửi lại không đếm hai lần.
+     *
+     * @param string $serial
+     * @param string $ref
+     * @return array
+     */
+    public function recordRepair(string $serial, string $ref): array
+    {
+        return $this->send('POST', '/warranty/'.rawurlencode($serial).'/repairs', ['ref' => $ref]);
+    }
 }

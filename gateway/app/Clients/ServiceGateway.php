@@ -29,6 +29,15 @@ class ServiceGateway
     }
 
     /**
+     * @param array $data serial, model, purchase_date, warranty_months
+     * @return array
+     */
+    public function registerDevice(array $data): array
+    {
+        return $this->call('warranty', 'POST', '/devices', $data)['data'];
+    }
+
+    /**
      * @return array
      */
     public function parts(): array

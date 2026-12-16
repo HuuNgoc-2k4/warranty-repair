@@ -13,6 +13,12 @@ abstract class TestCase extends BaseTestCase
 {
     protected FakeInventory $inventory;
 
+    /** @var array<int, array> Body các lần Repair gọi POST /warranty/{serial}/repairs */
+    protected array $warrantyRepairs = [];
+
+    /** Bật để Warranty giả không trả lời lần ghi nhận sửa chữa */
+    protected bool $warrantyRepairDown = false;
+
     /**
      * @return array<string, string>
      */
@@ -34,6 +40,14 @@ abstract class TestCase extends BaseTestCase
                 $serial = basename(parse_url($request->url(), PHP_URL_PATH));
                 if ($serial === 'SN-DOWN') {
                     throw new ConnectionException('timeout');
+                }
+                if ($request->method() === 'POST') {
+                    if ($this->warrantyRepairDown) {
+                        throw new ConnectionException('timeout');
+                    }
+                    $this->warrantyRepairs[] = ['serial' => basename(dirname(parse_url($request->url(), PHP_URL_PATH)))] + $request->data();
+
+                    return Http::response(['data' => ['repair_count' => count($this->warrantyRepairs)]], 201);
                 }
                 if (!in_array($serial, ['SN-OK', 'SN-OLD'], true)) {
                     return Http::response(['message' => 'Không tìm thấy thiết bị theo serial.', 'error_code' => 'device_not_found'], 404);

@@ -13,7 +13,7 @@
                 <option value="">-- Chọn thiết bị --</option>
                 @foreach ($devices as $device)
                     <option value="{{ $device['serial'] }}" @selected(old('serial') === $device['serial'])>
-                        {{ $device['serial'] }} - {{ $device['model'] }} ({{ $device['valid'] ? 'còn' : 'hết' }} bảo hành đến {{ $device['expires_at'] }})
+                        {{ $device['serial'] }} - {{ $device['model'] }} ({{ $device['valid'] ? 'còn' : 'hết' }} bảo hành đến {{ $device['expires_at'] }}, đã sửa {{ $device['repair_count'] ?? 0 }}/{{ $device['max_free_repairs'] ?? 3 }} lần)
                     </option>
                 @endforeach
             </select>

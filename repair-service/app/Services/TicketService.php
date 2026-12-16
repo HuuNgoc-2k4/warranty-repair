@@ -226,6 +226,12 @@ class TicketService
                 $this->consumeParts($ticket, $simulate);
             }
 
+            // Sửa xong trong bảo hành thì tính một lần vào hạn mức sửa miễn phí của thiết bị.
+            // Idempotent theo ref; Warranty không trả lời thì rollback để client gửi lại, không đếm thiếu
+            if ($to === TicketStatus::DONE->value && $ticket->in_warranty) {
+                $this->warranty->recordRepair($ticket->serial, $this->refOf($ticket));
+            }
+
             return $this->move($ticket, $to);
         });
     }

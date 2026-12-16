@@ -39,7 +39,7 @@ flowchart LR
 
 - Gateway không chứa nghiệp vụ: xác thực nhân viên, gọi dịch vụ và hiển thị.
 - Repair là bộ điều phối (saga) của luồng tạo phiếu và hủy phiếu.
-- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.7) và gửi tin qua bot Telegram.
+- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.8) và gửi tin qua bot Telegram.
 - Mỗi dịch vụ theo luồng Controller → Validator → Service → Repository → Model.
 - Công nghệ: Laravel 13, PHP 8.4, MySQL 8; chạy bằng `./run-all.sh` hoặc `docker compose up --build`.
 
@@ -47,7 +47,8 @@ flowchart LR
 
 | Dịch vụ | Bảng | Cột chính |
 |---|---|---|
-| Warranty | `devices` | `serial` UNIQUE, `model`, `purchase_date`, `warranty_months` |
+| Warranty | `devices` | `serial` UNIQUE, `model`, `purchase_date`, `warranty_months`, `repair_count` |
+| Warranty | `warranty_repairs` | `serial`, `ref` UNIQUE (mỗi lần sửa bảo hành một dòng, chống đếm trùng) |
 | Repair | `tickets` | `serial`, `customer`, `phone`, `issue`, `in_warranty`, `status`, `part_id`, `qty`, `idempotency_key` UNIQUE, `request_hash`, `failure_reason`, `unit_price` (giá linh kiện chốt lúc giữ hàng), `labor_fee`, `technician_id` + `technician_name` (id người dùng ở gateway, không khóa ngoại) |
 | Repair | `ticket_events` | `ticket_id`, `from_status`, `to_status`, `note` (lịch sử đổi trạng thái) |
 | Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active`, `low_stock_threshold` (tồn từ mức này trở xuống là "sắp hết") |
@@ -80,8 +81,11 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 
 | Method | Đường dẫn | Kết quả |
 |---|---|---|
-| GET | `/devices` | Danh sách thiết bị kèm `valid`, `expires_at` |
-| GET | `/warranty/{serial}` | `data: {serial, model, purchase_date, warranty_months, expires_at, valid}`; 404 `device_not_found` |
+| GET | `/devices` | Danh sách thiết bị kèm `valid`, `expires_at`, `repair_count` |
+| POST | `/devices` | Đăng ký: body `{serial, model, purchase_date (Y-m-d, không ở tương lai), warranty_months (1-120)}`; 201; 409 `device_exists`; 422 `validation_failed` |
+| PUT | `/devices/{serial}` | Sửa `model`, `purchase_date`, `warranty_months` (không đổi serial và `repair_count`); 404 `device_not_found` |
+| GET | `/warranty/{serial}` | `data: {serial, model, purchase_date, warranty_months, expires_at, repair_count, max_free_repairs, valid, invalid_reason}`; `invalid_reason` là `expired` hoặc `repair_limit_reached` (hết hạn xét trước); 404 `device_not_found` |
+| POST | `/warranty/{serial}/repairs` | Body `{ref}`; ghi nhận một lần sửa bảo hành, idempotent theo `ref`: 201 lần đầu, 200 gửi lại (không đếm thêm) |
 
 ### Inventory (8003)
 
@@ -223,11 +227,15 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 
 Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
-### 6.6 Chi phí và phân công (snapshot giá giữa các dịch vụ)
+### 6.6 Hạn mức sửa miễn phí (Warranty ↔ Repair)
+
+Bảo hành còn hiệu lực khi chưa quá hạn VÀ thiết bị đã sửa miễn phí dưới 3 lần (`MAX_FREE_REPAIRS`). Số lần sửa thuộc dữ liệu của Warranty nên Repair không tự đếm: khi phiếu trong bảo hành (`in_warranty`) chuyển sang `DONE`, Repair gọi `POST /warranty/{serial}/repairs` với `ref = T{ticketId}` ngay trong giao dịch chuyển trạng thái. Lời gọi idempotent nhờ `warranty_repairs.ref` UNIQUE nên timeout rồi gửi lại không đếm hai lần; Warranty không trả lời thì giao dịch rollback, phiếu giữ nguyên `REPAIRING` và client gửi lại sau (đếm thiếu còn tệ hơn là chậm). Phiếu đã tạo lúc còn lượt vẫn được xử lý nốt dù lần sửa của nó làm thiết bị hết lượt.
+
+### 6.7 Chi phí và phân công (snapshot giá giữa các dịch vụ)
 
 Giá linh kiện nằm ở Inventory nhưng phí khách trả phải ổn định theo thời điểm tiếp nhận. Vì vậy Inventory ghi giá hiện tại vào lượt giữ (`reservations.unit_price`, gửi lại cùng `ref` vẫn trả giá cũ), Repair đọc giá đó từ phản hồi giữ hàng (hoặc từ lượt giữ tra lại sau timeout) và lưu vào phiếu (`tickets.unit_price`) trong cùng giao dịch chuyển `PENDING → RECEIVED`. Đổi giá trong kho sau đó không ảnh hưởng phiếu cũ. `total_fee = 0` nếu còn bảo hành, ngược lại `unit_price × qty + labor_fee`. Phí công chỉnh được tới lúc `DONE`; phân công chỉ khi `RECEIVED`/`REPAIRING`. Cả hai ghi một dòng vào lịch sử phiếu nhưng không phát thông báo vì trạng thái không đổi. Kỹ thuật viên là người dùng của gateway: gateway lấy tên từ CSDL của mình rồi gửi `technician_id` và `technician_name` sang Repair, nên Repair không cần truy cập schema của gateway.
 
-### 6.7 Thông báo bất đồng bộ (outbox)
+### 6.8 Thông báo bất đồng bộ (outbox)
 
 Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng xử lý phiếu: gửi tin chậm hoặc lỗi không được làm chậm hay làm hỏng thao tác của nhân viên.
 
@@ -237,11 +245,11 @@ Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng 
 - Telegram: `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` đọc từ `.env`, chưa đặt thì trạng thái `SKIPPED` (chạy được khi dev). Tin gửi dạng văn bản thuần, không `parse_mode`; token không được ghi vào log hay phản hồi lỗi.
 - Gateway hiển thị mục "Thông báo đã gửi" ở trang phiếu; dịch vụ thông báo lỗi chỉ ẩn mục này.
 
-### 6.8 Dashboard (ghép dữ liệu ở gateway)
+### 6.9 Dashboard (ghép dữ liệu ở gateway)
 
 Trang `/dashboard` (trang đích sau khi đăng nhập) là API composition: gateway gọi `GET /stats` của Repair, `GET /devices` của Warranty và `GET /parts` của Inventory, rồi ghép lại, ví dụ lấy tên linh kiện từ Inventory cho `top_parts` của Repair vì Repair chỉ biết `part_id`. Ba nguồn được gọi độc lập, nguồn nào lỗi thì chỉ các ô dùng nguồn đó hiện "Không lấy được dữ liệu", trang vẫn hiện. Không dịch vụ nào query chéo schema của dịch vụ khác.
 
-### 6.9 Truy vết và ngắt mạch
+### 6.10 Truy vết và ngắt mạch
 
 - `X-Request-Id`: middleware `RequestId` ở cả 5 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
 - Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.

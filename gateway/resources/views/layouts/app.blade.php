@@ -18,6 +18,7 @@
                 @can('tickets.create')
                     <a href="{{ route('tickets.create') }}" class="px-3 py-3 rounded hover:bg-gray-100">Tạo phiếu</a>
                 @endcan
+                <a href="{{ route('devices.index') }}" class="px-3 py-3 rounded hover:bg-gray-100">Thiết bị</a>
                 <a href="{{ route('inventory.index') }}" class="px-3 py-3 rounded hover:bg-gray-100">Kho</a>
             </nav>
             <form method="POST" action="{{ route('logout') }}" class="ml-auto flex items-center gap-2 text-sm">

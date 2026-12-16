@@ -39,6 +39,7 @@ Nguyên tắc chính:
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
 - Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào) và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện.
 - Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch; tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
+- Đăng ký thiết bị bảo hành ở trang Thiết bị; mỗi thiết bị được sửa miễn phí tối đa 3 lần: Repair báo Warranty mỗi khi phiếu trong bảo hành sửa xong (idempotent), đủ 3 lần thì thiết bị hết bảo hành dù còn hạn.
 - Chi phí và phân công: giá linh kiện được chốt vào phiếu lúc giữ hàng (đổi giá kho sau đó không làm lệch phiếu cũ), phí công do kỹ thuật viên đặt, khách trả 0 nếu còn bảo hành; phân công kỹ thuật viên và lọc "Phiếu giao cho tôi".
 - Dashboard tổng quan: số phiếu theo trạng thái, trong/ngoài bảo hành, linh kiện sắp hết và dùng nhiều nhất, ghép từ cả ba dịch vụ (một dịch vụ lỗi chỉ ẩn ô của nó).
 - Phân quyền theo vai trò ở Gateway (xem bảng dưới).
@@ -55,6 +56,7 @@ Phân quyền kiểm ở Gateway (route `can:` và ẩn nút trên giao diện);
 | Đổi trạng thái sửa chữa | Có | Không | Có |
 | Đối soát phiếu chờ | Có | Không | Không |
 | Phân công kỹ thuật viên | Có | Có | Không |
+| Đăng ký thiết bị | Có | Có | Không |
 | Đặt phí công | Có | Không | Có |
 | Thêm, sửa, xoá linh kiện, điều chỉnh tồn kho | Có | Không | Không |
 
@@ -112,7 +114,7 @@ Cần PHP 8.4, Composer, MySQL 8.
 | Thành phần | Dữ liệu |
 |---|---|
 | Tài khoản (gateway), mật khẩu đều là `password` | `admin@gmail.com` (quản trị), `staff1@gmail.com` và `staff2@gmail.com` (tiếp nhận), `technician1@gmail.com` (kỹ thuật) |
-| Thiết bị (warranty) | `SN-LAP-001` còn hạn, `SN-PHN-002` còn hạn, `SN-TAB-003` hết hạn, `SN-LAP-004` hết hạn, `SN-TV-005` còn hạn |
+| Thiết bị (warranty) | `SN-LAP-001` còn hạn, `SN-PHN-002` còn hạn, `SN-TAB-003` hết hạn, `SN-LAP-004` hết hạn, `SN-TV-005` còn hạn, `SN-LAP-006` còn hạn nhưng đã dùng hết 3 lần sửa miễn phí (không còn bảo hành) |
 | Linh kiện (inventory) | 1 Màn hình (10), 2 Pin (5), 3 Mainboard (1), 4 Camera (0) |
 
 Hạn bảo hành của thiết bị mẫu tính lùi từ ngày chạy seed, nên trạng thái còn/hết hạn luôn đúng.
@@ -123,7 +125,7 @@ Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVIC
 
 | Dịch vụ | Endpoint chính |
 |---|---|
-| Warranty `:8001` | `GET /devices`, `GET /warranty/{serial}` |
+| Warranty `:8001` | `GET /devices`, `POST /devices`, `PUT /devices/{serial}`, `GET /warranty/{serial}`, `POST /warranty/{serial}/repairs` |
 | Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
 | Notification `:8004` | `POST /notifications` (idempotent theo `event_id`), `GET /notifications?ticket_id=` |
 | Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /stats`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/quote`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |

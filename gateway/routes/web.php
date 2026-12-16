@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:'.UserRole::ABILITY_QUOTE)->whereNumber('id')->name('tickets.quote');
     Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])
         ->middleware('can:'.UserRole::ABILITY_CANCEL_TICKET)->whereNumber('id')->name('tickets.cancel');
+
+    Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
+    Route::post('/devices', [DeviceController::class, 'store'])
+        ->middleware('can:'.UserRole::ABILITY_REGISTER_DEVICE)->name('devices.store');
 
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/inventory/{id}/movements', [InventoryController::class, 'movements'])->whereNumber('id')->name('inventory.movements');
