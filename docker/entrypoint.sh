@@ -3,11 +3,12 @@
 set -e
 cd /app
 
+# vendor trước: artisan (kể cả key:generate) cần vendor/autoload.php
+[ -d vendor ] || composer install --no-interaction --prefer-dist
 if [ ! -f .env ]; then
     cp .env.example .env
     php artisan key:generate --force
 fi
-[ -d vendor ] || composer install --no-interaction --prefer-dist
 
 php artisan migrate --force
 [ -z "$SEED" ] || php artisan db:seed --force

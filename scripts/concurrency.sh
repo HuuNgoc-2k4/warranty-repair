@@ -28,7 +28,7 @@ echo "C. $PARALLEL phiếu song song (khác key) cùng đòi linh kiện cuối 
 reset_data
 CODES=$(seq 1 $PARALLEL | xargs -P $PARALLEL -I{} curl -s -o /dev/null -w '%{http_code}\n' -X POST "$REPAIR/tickets" \
   -H "X-Service-Key: $KEY" -H 'Content-Type: application/json' -H "Idempotency-Key: P$RUN-{}" \
-  -d '{"serial":"SN-LAP-001","customer":"A","phone":"0901234567","issue":"x","part_id":3,"qty":1}')
+  -d '{"serial":"SN-PC-001","customer":"A","phone":"0901234567","issue":"x","part_id":3,"qty":1}')
 echo "  mã trả về: $(echo "$CODES" | count_codes)"
 check "đúng 1 phiếu thành công" "$(echo "$CODES" | grep -c 201)" 1
 call GET "$REPAIR/tickets?status=RECEIVED"
@@ -39,7 +39,7 @@ echo "D. $PARALLEL yêu cầu song song cùng Idempotency-Key: chỉ một phi�
 reset_data
 seq 1 $PARALLEL | xargs -P $PARALLEL -I{} curl -s -o /dev/null -X POST "$REPAIR/tickets" \
   -H "X-Service-Key: $KEY" -H 'Content-Type: application/json' -H "Idempotency-Key: ONE$RUN" \
-  -d '{"serial":"SN-LAP-001","customer":"A","phone":"0901234567","issue":"x","part_id":1,"qty":1}'
+  -d '{"serial":"SN-PC-001","customer":"A","phone":"0901234567","issue":"x","part_id":1,"qty":1}'
 call GET "$REPAIR/tickets"
 check "1 phiếu" "$(python3 -c 'import json,sys;print(len(json.loads(sys.argv[1])["data"]))' "$BODY")" 1
 check "kho Màn hình 10 → 9" "$(available_of 1)" 9

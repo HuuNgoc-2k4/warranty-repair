@@ -46,7 +46,7 @@ class AuthController extends Controller
         // 3. Đổi session id chống session fixation rồi vào trang chính
         $request->session()->regenerate();
 
-        return redirect()->intended(route('tickets.index'));
+        return redirect()->intended(route('home'));
     }
 
     /**

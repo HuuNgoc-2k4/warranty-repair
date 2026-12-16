@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Clients\ServiceGateway;
+use App\Enums\PartType;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 use App\Exceptions\ServiceException;
 use App\Validators\PartValidator;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +34,7 @@ class InventoryController extends Controller
     /**
      * @return View
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         try {
             $parts = $this->services->parts();
@@ -40,7 +43,29 @@ class InventoryController extends Controller
             session()->now('error', $e->getMessage());
         }
 
-        return view('inventory.index', ['parts' => $parts]);
+        $category = $request->string('category')->toString();
+        $types = array_column(PartType::QUICK_FILTERS[$category] ?? [], 'value');
+        $stock = $request->string('stock')->toString();
+        $query = $request->string('q')->trim()->toString();
+        $needle = strtolower(Str::ascii($query, 'vi'));
+        $matches = array_values(array_filter($parts, static function ($part) use ($types, $stock, $needle) {
+            if ($types && !in_array($part['type'] ?? '', $types, true)) {
+                return false;
+            }
+            if (($stock === 'available' && $part['available'] <= 0) || ($stock === 'empty' && $part['available'] > 0)) {
+                return false;
+            }
+            $text = '#'.$part['id'].' '.$part['name'].' '.($part['brand'] ?? '').' '.($part['description'] ?? '');
+            return $needle === '' || str_contains(strtolower(Str::ascii($text, 'vi')), $needle);
+        }));
+        $perPage = 25;
+        $page = max(1, min($request->integer('page', 1), (int) ceil(count($matches) / $perPage)));
+        $products = new LengthAwarePaginator(array_slice($matches, ($page - 1) * $perPage, $perPage), count($matches), $perPage, $page, [
+            'path' => route('inventory.index'),
+            'query' => $request->only(['q', 'category', 'stock']),
+        ]);
+
+        return view('inventory.index', compact('products', 'query', 'stock', 'category'));
     }
 
     /**
