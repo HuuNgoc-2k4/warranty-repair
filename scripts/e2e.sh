@@ -78,15 +78,15 @@ token() { curl -s -b "$JAR" -c "$JAR" "$GATEWAY$1" | sed -n 's/.*name="_token" v
 status_of() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -c "$JAR" "$@"; }
 check "chưa đăng nhập bị chuyển hướng" "$(status_of "$GATEWAY/tickets")" 302
 check "sai mật khẩu bị từ chối" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=sai' "$GATEWAY/login")" "$GATEWAY/login"
-check "đăng nhập đúng" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=password' "$GATEWAY/login")" "$GATEWAY/dashboard"
+check "đăng nhập đúng" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=password' "$GATEWAY/login")" "$GATEWAY/tickets"
 check "tổng quan 200" "$(status_of "$GATEWAY/dashboard")" 200
 check "danh sách phiếu 200" "$(status_of "$GATEWAY/tickets")" 200
 check "trang kho 200" "$(status_of "$GATEWAY/inventory")" 200
 CREATE_TOKEN=$(token /tickets)
 # Phiếu phải giao cho một kỹ thuật viên ngay khi tạo: lấy mã trong danh sách chọn của popup tạo phiếu
 TECH_ID=$(curl -s -b "$JAR" -c "$JAR" "$GATEWAY/tickets" | sed -n 's/.*<option value="\([0-9][0-9]*\)"[^>]*>Kỹ thuật viên<.*/\1/p' | head -1)
-KEY="ui-$RUN"
-SUBMIT=(-d "_token=$CREATE_TOKEN" -d "idempotency_key=$KEY" -d "technician_id=$TECH_ID" -d 'serial=SN-LAP-001' -d 'customer=Tran Thi B' -d 'phone=0912345678' -d 'issue=Khong len nguon' -d 'part_id=2' -d 'qty=1')
+IDEM_KEY="ui-$RUN"
+SUBMIT=(-d "_token=$CREATE_TOKEN" -d "idempotency_key=$IDEM_KEY" -d "technician_id=$TECH_ID" -d 'serial=SN-LAP-001' -d 'customer=Tran Thi B' -d 'phone=0912345678' -d 'issue=Khong len nguon' -d 'part_id=2' -d 'qty=1')
 LOCATION=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" "${SUBMIT[@]}" "$GATEWAY/tickets")
 check "tạo phiếu qua UI chuyển tới trang chi tiết" "$(echo "$LOCATION" | grep -cE '/tickets/[0-9]+$')" 1
 LOCATION2=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" "${SUBMIT[@]}" "$GATEWAY/tickets")
