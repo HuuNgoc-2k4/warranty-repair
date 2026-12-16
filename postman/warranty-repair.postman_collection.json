@@ -546,7 +546,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.test('data.status = RESERVED', () => pm.expect(String(pm.response.json().data.status)).to.eql('RESERVED'));"
+                  "pm.test('data.status = RESERVED', () => pm.expect(String(pm.response.json().data.status)).to.eql('RESERVED'));",
+                  "pm.test('có giá chốt lúc giữ', () => pm.expect(pm.response.json().data.unit_price).to.be.a('number'));"
                 ]
               }
             }
@@ -1178,6 +1179,130 @@
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "pm.test('có lịch sử', () => pm.expect(pm.response.json().data.events.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10a. Phân công kỹ thuật viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/{{ticket_id}}/assign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technician_id\": 4,\n  \"technician_name\": \"Kỹ thuật viên Postman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('đã lưu kỹ thuật viên', () => { const t = pm.response.json().data; pm.expect(t.technician_id).to.eql(4); pm.expect(t.technician_name).to.eql('Kỹ thuật viên Postman'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10b. Đặt phí công: giá linh kiện đã chốt, trong bảo hành khách trả 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/{{ticket_id}}/quote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"labor_fee\": 150000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('có giá chốt và phí công', () => { const t = pm.response.json().data; pm.expect(t.labor_fee).to.eql(150000); pm.expect(t.unit_price).to.be.above(0); });",
+                  "pm.test('SN-LAP-001 còn bảo hành nên tổng = 0', () => pm.expect(pm.response.json().data.total_fee).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10c. Phí công âm → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{repair_url}}/tickets/{{ticket_id}}/quote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"labor_fee\": -1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => { pm.response.to.have.status(422); pm.expect(pm.response.json().error_code).to.eql('validation_failed'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10d. Lọc phiếu theo kỹ thuật viên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              }
+            ],
+            "url": "{{repair_url}}/tickets?technician_id=4"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('chỉ phiếu của kỹ thuật viên 4', () => { const rows = pm.response.json().data; pm.expect(rows.length).to.be.above(0); pm.expect(rows.every(t => t.technician_id === 4)).to.eql(true); });"
                 ]
               }
             }

@@ -49,12 +49,14 @@ class TicketRepository
     /**
      * @param string|null $status
      * @param int $limit
+     * @param int|null $technicianId
      * @return Collection
      */
-    public function list(?string $status, int $limit): Collection
+    public function list(?string $status, int $limit, ?int $technicianId = null): Collection
     {
         return Ticket::query()
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($technicianId, fn ($query) => $query->where('technician_id', $technicianId))
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
@@ -131,14 +133,15 @@ class TicketRepository
      * @param string $from
      * @param string $to
      * @param string|null $failureReason
+     * @param array $extra Cột khác ghi cùng lúc (vd unit_price chốt khi giữ được linh kiện)
      * @return bool true nếu đã đổi
      */
-    public function transition(Ticket $ticket, string $from, string $to, ?string $failureReason = null): bool
+    public function transition(Ticket $ticket, string $from, string $to, ?string $failureReason = null, array $extra = []): bool
     {
         $changed = Ticket::query()
             ->where('id', $ticket->id)
             ->where('status', $from)
-            ->update(['status' => $to, 'failure_reason' => $failureReason, 'updated_at' => now()]);
+            ->update(['status' => $to, 'failure_reason' => $failureReason, 'updated_at' => now()] + $extra);
 
         return $changed === 1;
     }

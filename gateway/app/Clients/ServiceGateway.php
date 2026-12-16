@@ -124,11 +124,33 @@ class ServiceGateway
 
     /**
      * @param string|null $status
+     * @param int|null $technicianId Chỉ lấy phiếu giao cho kỹ thuật viên này
      * @return array
      */
-    public function tickets(?string $status): array
+    public function tickets(?string $status, ?int $technicianId = null): array
     {
-        return $this->call('repair', 'GET', '/tickets', array_filter(['status' => $status]))['data'];
+        return $this->call('repair', 'GET', '/tickets', array_filter(['status' => $status, 'technician_id' => $technicianId]))['data'];
+    }
+
+    /**
+     * @param int $id
+     * @param int $technicianId
+     * @param string $technicianName
+     * @return array
+     */
+    public function assignTicket(int $id, int $technicianId, string $technicianName): array
+    {
+        return $this->call('repair', 'POST', "/tickets/{$id}/assign", ['technician_id' => $technicianId, 'technician_name' => $technicianName])['data'];
+    }
+
+    /**
+     * @param int $id
+     * @param int $laborFee
+     * @return array
+     */
+    public function quoteTicket(int $id, int $laborFee): array
+    {
+        return $this->call('repair', 'POST', "/tickets/{$id}/quote", ['labor_fee' => $laborFee])['data'];
     }
 
     /**

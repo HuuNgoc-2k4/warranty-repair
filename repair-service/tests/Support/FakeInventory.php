@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Http;
  */
 class FakeInventory
 {
+    /** Giá linh kiện mà Inventory giả chốt vào mọi lượt giữ */
+    public const UNIT_PRICE = 450000;
+
     /** @var array<string, string> ref => RESERVED|RELEASED|CONSUMED */
     public array $reservations = [];
 
@@ -77,7 +80,7 @@ class FakeInventory
             throw new ConnectionException('timeout');
         }
 
-        return Http::response(['data' => ['ref' => $data['ref'], 'status' => $this->reservations[$data['ref']]]], 201);
+        return Http::response(['data' => ['ref' => $data['ref'], 'status' => $this->reservations[$data['ref']], 'unit_price' => self::UNIT_PRICE]], 201);
     }
 
     /**
@@ -94,7 +97,7 @@ class FakeInventory
             return Http::response(['message' => 'Không tìm thấy lượt giữ linh kiện.', 'error_code' => 'reservation_not_found'], 404);
         }
 
-        return Http::response(['data' => ['ref' => $ref, 'status' => $this->reservations[$ref]]]);
+        return Http::response(['data' => ['ref' => $ref, 'status' => $this->reservations[$ref], 'unit_price' => self::UNIT_PRICE]]);
     }
 
     /**

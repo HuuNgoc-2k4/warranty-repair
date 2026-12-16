@@ -52,17 +52,6 @@ class PartRepository
     }
 
     /**
-     * Chỉ tính linh kiện đang hoạt động: linh kiện đã ẩn không nhận lượt giữ mới.
-     *
-     * @param int $id
-     * @return bool
-     */
-    public function exists(int $id): bool
-    {
-        return Part::query()->whereKey($id)->where('is_active', true)->exists();
-    }
-
-    /**
      * Trừ kho nguyên tử: chỉ trừ khi còn đủ, trả về false nếu không đủ.
      *
      * @param int $id

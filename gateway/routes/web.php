@@ -28,6 +28,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:'.UserRole::ABILITY_RECONCILE)->name('tickets.reconcile');
     Route::post('/tickets/{id}/status', [TicketController::class, 'changeStatus'])
         ->middleware('can:'.UserRole::ABILITY_CHANGE_STATUS)->whereNumber('id')->name('tickets.status');
+    Route::post('/tickets/{id}/assign', [TicketController::class, 'assign'])
+        ->middleware('can:'.UserRole::ABILITY_ASSIGN_TECHNICIAN)->whereNumber('id')->name('tickets.assign');
+    Route::post('/tickets/{id}/quote', [TicketController::class, 'quote'])
+        ->middleware('can:'.UserRole::ABILITY_QUOTE)->whereNumber('id')->name('tickets.quote');
     Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])
         ->middleware('can:'.UserRole::ABILITY_CANCEL_TICKET)->whereNumber('id')->name('tickets.cancel');
 

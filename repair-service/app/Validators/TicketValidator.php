@@ -8,6 +8,8 @@ use Illuminate\Validation\Rule;
 
 class TicketValidator
 {
+    public const MAX_LABOR_FEE = 10000000;
+
     /**
      * @param array $input
      * @return \Illuminate\Validation\Validator
@@ -68,9 +70,42 @@ class TicketValidator
     public function indexValidator(array $input)
     {
         return Validator::make($input, [
-            'status' => ['nullable', Rule::in(array_column(TicketStatus::cases(), 'value'))]
+            'status' => ['nullable', Rule::in(array_column(TicketStatus::cases(), 'value'))],
+            'technician_id' => 'nullable|integer|min:1'
         ], [
-            'status.in' => 'Trạng thái không hợp lệ.'
+            'status.in' => 'Trạng thái không hợp lệ.',
+            'technician_id.integer' => 'technician_id phải là số.'
+        ]);
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function assignValidator(array $input)
+    {
+        return Validator::make($input, [
+            'technician_id' => 'required|integer|min:1',
+            'technician_name' => 'required|string|max:120'
+        ], [
+            'technician_id.required' => 'Thiếu kỹ thuật viên.',
+            'technician_name.required' => 'Thiếu tên kỹ thuật viên.'
+        ]);
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function quoteValidator(array $input)
+    {
+        return Validator::make($input, [
+            'labor_fee' => 'required|integer|min:0|max:'.self::MAX_LABOR_FEE
+        ], [
+            'labor_fee.required' => 'Thiếu phí công.',
+            'labor_fee.integer' => 'Phí công phải là số nguyên (VND).',
+            'labor_fee.min' => 'Phí công không được âm.',
+            'labor_fee.max' => 'Phí công quá lớn.'
         ]);
     }
 }

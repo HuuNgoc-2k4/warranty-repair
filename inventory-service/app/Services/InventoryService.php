@@ -257,7 +257,7 @@ class InventoryService
     }
 
     /**
-     * Giữ linh kiện; idempotent theo ref (gửi lại trả lượt giữ cũ, không trừ kho lần nữa).
+     * Giữ linh kiện; idempotent theo ref (gửi lại trả lượt giữ cũ, không trừ kho lần nữa). Giá hiện tại được chốt vào lượt giữ.
      *
      * @param string $ref
      * @param int $partId
@@ -271,12 +271,13 @@ class InventoryService
         if ($existing) {
             return $existing;
         }
-        if (!$this->parts->exists($partId)) {
+        $part = $this->parts->findActive($partId);
+        if (!$part) {
             throw new BusinessException('Linh kiện không tồn tại.', 'part_not_found', 404);
         }
 
         try {
-            return DB::transaction(function () use ($ref, $partId, $qty) {
+            return DB::transaction(function () use ($ref, $partId, $qty, $part) {
                 if (!$this->parts->decrementIfAvailable($partId, $qty)) {
                     throw new BusinessException('Không đủ linh kiện trong kho.', 'out_of_stock', 409);
                 }
@@ -287,6 +288,7 @@ class InventoryService
                     'ref' => $ref,
                     'part_id' => $partId,
                     'qty' => $qty,
+                    'unit_price' => $part->price,
                     'status' => ReservationStatus::RESERVED->value,
                 ]);
             });

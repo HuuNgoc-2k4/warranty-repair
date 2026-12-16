@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Clients\ServiceGateway;
+use App\Enums\UserRole;
 use App\Exceptions\ServiceException;
+use App\Repositories\UserRepository;
 use App\Validators\TicketValidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,10 +17,12 @@ class TicketController extends Controller
     /**
      * @param ServiceGateway $services
      * @param TicketValidator $ticketValidator
+     * @param UserRepository $users
      */
     public function __construct(
         protected ServiceGateway $services,
-        protected TicketValidator $ticketValidator
+        protected TicketValidator $ticketValidator,
+        protected UserRepository $users
     ) {
     }
 
@@ -34,15 +38,16 @@ class TicketController extends Controller
             $status = null;
         }
 
-        // 2. Lấy danh sách; dịch vụ lỗi thì vẫn hiện trang kèm thông báo
+        // 2. Lấy danh sách (mine=1: chỉ phiếu được giao cho người đang đăng nhập); dịch vụ lỗi thì vẫn hiện trang kèm thông báo
+        $mine = $request->boolean('mine');
         try {
-            $tickets = $this->services->tickets($status);
+            $tickets = $this->services->tickets($status, $mine ? (int) auth()->id() : null);
         } catch (ServiceException $e) {
             $tickets = [];
             session()->now('error', $e->getMessage());
         }
 
-        return view('tickets.index', ['tickets' => $tickets, 'status' => $status]);
+        return view('tickets.index', ['tickets' => $tickets, 'status' => $status, 'mine' => $mine]);
     }
 
     /**
@@ -128,7 +133,11 @@ class TicketController extends Controller
             $notifications = null;
         }
 
-        return view('tickets.show', ['ticket' => $ticket, 'notifications' => $notifications]);
+        return view('tickets.show', [
+            'ticket' => $ticket,
+            'notifications' => $notifications,
+            'technicians' => auth()->user()->can(UserRole::ABILITY_ASSIGN_TECHNICIAN) ? $this->users->technicians() : collect()
+        ]);
     }
 
     /**
@@ -153,6 +162,58 @@ class TicketController extends Controller
         }
 
         return back()->with('success', 'Đã cập nhật trạng thái.');
+    }
+
+    /**
+     * @param Request $request
+     * @param int $id
+     * @return RedirectResponse
+     */
+    public function assign(Request $request, int $id): RedirectResponse
+    {
+        // 1. Validate dữ liệu và xác nhận người được chọn đúng là kỹ thuật viên (tên lấy từ DB gateway, không tin dữ liệu form)
+        $input = $request->only(['technician_id']);
+        $validator = $this->ticketValidator->assignValidator($input);
+        if ($validator->fails()) {
+            return back()->with('error', $validator->errors()->first());
+        }
+        $technician = $this->users->findTechnician((int) $input['technician_id']);
+        if (!$technician) {
+            return back()->with('error', 'Kỹ thuật viên không tồn tại.');
+        }
+
+        // 2. Gọi Repair phân công và phản hồi
+        try {
+            $this->services->assignTicket($id, $technician->id, $technician->name);
+        } catch (ServiceException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Đã phân công cho {$technician->name}.");
+    }
+
+    /**
+     * @param Request $request
+     * @param int $id
+     * @return RedirectResponse
+     */
+    public function quote(Request $request, int $id): RedirectResponse
+    {
+        // 1. Validate dữ liệu
+        $input = $request->only(['labor_fee']);
+        $validator = $this->ticketValidator->quoteValidator($input);
+        if ($validator->fails()) {
+            return back()->with('error', $validator->errors()->first());
+        }
+
+        // 2. Gọi Repair cập nhật phí công và phản hồi
+        try {
+            $this->services->quoteTicket($id, (int) $input['labor_fee']);
+        } catch (ServiceException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Đã cập nhật phí công.');
     }
 
     /**

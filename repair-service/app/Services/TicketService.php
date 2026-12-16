@@ -23,6 +23,16 @@ class TicketService
 
     protected const TOP_PARTS_LIMIT = 5;
 
+    /**
+     * Phiếu còn được phân công kỹ thuật viên khi đang ở các trạng thái này.
+     */
+    protected const ASSIGNABLE_STATUSES = ['RECEIVED', 'REPAIRING'];
+
+    /**
+     * Phí công còn chỉnh được tới lúc sửa xong; trả khách rồi thì chốt.
+     */
+    protected const QUOTABLE_STATUSES = ['RECEIVED', 'REPAIRING', 'DONE'];
+
     protected const FAILURE_INVENTORY_UNAVAILABLE = 'inventory_unavailable';
 
     /**
@@ -50,11 +60,55 @@ class TicketService
 
     /**
      * @param string|null $status
+     * @param int|null $technicianId
      * @return Collection
      */
-    public function list(?string $status): Collection
+    public function list(?string $status, ?int $technicianId = null): Collection
     {
-        return $this->tickets->list($status, self::LIST_LIMIT);
+        return $this->tickets->list($status, self::LIST_LIMIT, $technicianId);
+    }
+
+    /**
+     * Phân công (hoặc đổi) kỹ thuật viên; tên được lưu kèm để hiển thị mà không phải gọi gateway.
+     *
+     * @param int $id
+     * @param int $technicianId
+     * @param string $technicianName
+     * @return Ticket
+     * @throws BusinessException
+     */
+    public function assign(int $id, int $technicianId, string $technicianName): Ticket
+    {
+        return DB::transaction(function () use ($id, $technicianId, $technicianName) {
+            $ticket = $this->lockTicket($id);
+            $this->assertStatusIn($ticket, self::ASSIGNABLE_STATUSES, 'Chỉ phân công được khi phiếu đang tiếp nhận hoặc đang sửa.');
+
+            $ticket->update(['technician_id' => $technicianId, 'technician_name' => $technicianName]);
+            $this->tickets->addEvent($ticket, $ticket->status, $ticket->status, "Phân công cho {$technicianName}");
+
+            return $ticket->refresh();
+        });
+    }
+
+    /**
+     * Đặt phí công. Giá linh kiện đã chốt từ lúc giữ hàng nên không đổi theo bảng giá hiện tại của kho.
+     *
+     * @param int $id
+     * @param int $laborFee
+     * @return Ticket
+     * @throws BusinessException
+     */
+    public function quote(int $id, int $laborFee): Ticket
+    {
+        return DB::transaction(function () use ($id, $laborFee) {
+            $ticket = $this->lockTicket($id);
+            $this->assertStatusIn($ticket, self::QUOTABLE_STATUSES, 'Phiếu đã trả khách hoặc đã đóng, không thể đổi phí.');
+
+            $ticket->update(['labor_fee' => $laborFee]);
+            $this->tickets->addEvent($ticket, $ticket->status, $ticket->status, 'Cập nhật phí công: '.number_format($laborFee, 0, ',', '.').' ₫');
+
+            return $ticket->refresh();
+        });
     }
 
     /**
@@ -247,9 +301,9 @@ class TicketService
     protected function reserveParts(Ticket $ticket, ?string $simulate): Ticket
     {
         try {
-            $this->inventory->reserve($this->refOf($ticket), $ticket->part_id, $ticket->qty, $simulate);
+            $reservation = $this->inventory->reserve($this->refOf($ticket), $ticket->part_id, $ticket->qty, $simulate);
 
-            return $this->received($ticket);
+            return $this->received($ticket, (int) ($reservation['unit_price'] ?? 0));
         } catch (BusinessException $e) {
             $this->failed($ticket, $e->getErrorCode(), $e->getMessage());
             throw $e;
@@ -294,7 +348,7 @@ class TicketService
         }
 
         if (($reservation['status'] ?? null) === 'RESERVED') {
-            return $this->received($ticket);
+            return $this->received($ticket, (int) ($reservation['unit_price'] ?? 0));
         }
 
         return $this->failed($ticket, 'reservation_'.strtolower((string) ($reservation['status'] ?? 'invalid')), 'Lượt giữ linh kiện không còn hiệu lực.');
@@ -381,6 +435,20 @@ class TicketService
     }
 
     /**
+     * @param Ticket $ticket
+     * @param array<int, string> $allowed
+     * @param string $message
+     * @return void
+     * @throws BusinessException
+     */
+    protected function assertStatusIn(Ticket $ticket, array $allowed, string $message): void
+    {
+        if (!in_array($ticket->status, $allowed, true)) {
+            throw new BusinessException($message, 'ticket_not_open', 409);
+        }
+    }
+
+    /**
      * @param int $id
      * @return Ticket
      * @throws BusinessException
@@ -417,12 +485,13 @@ class TicketService
      * @param string $to
      * @param string|null $note
      * @param string|null $failureReason
+     * @param array $extra
      * @return void
      */
-    protected function applyTransition(Ticket $ticket, string $from, string $to, ?string $note, ?string $failureReason = null): void
+    protected function applyTransition(Ticket $ticket, string $from, string $to, ?string $note, ?string $failureReason = null, array $extra = []): void
     {
-        DB::transaction(function () use ($ticket, $from, $to, $note, $failureReason) {
-            if ($this->tickets->transition($ticket, $from, $to, $failureReason)) {
+        DB::transaction(function () use ($ticket, $from, $to, $note, $failureReason, $extra) {
+            if ($this->tickets->transition($ticket, $from, $to, $failureReason, $extra)) {
                 $this->tickets->addEvent($ticket, $from, $to, $note);
                 $this->outbox->enqueueStatusChange($ticket, $to);
             }
@@ -431,11 +500,12 @@ class TicketService
 
     /**
      * @param Ticket $ticket
+     * @param int $unitPrice Giá linh kiện Inventory đã chốt vào lượt giữ
      * @return Ticket
      */
-    protected function received(Ticket $ticket): Ticket
+    protected function received(Ticket $ticket, int $unitPrice): Ticket
     {
-        $this->applyTransition($ticket, TicketStatus::PENDING->value, TicketStatus::RECEIVED->value, 'Đã giữ linh kiện');
+        $this->applyTransition($ticket, TicketStatus::PENDING->value, TicketStatus::RECEIVED->value, 'Đã giữ linh kiện', null, ['unit_price' => $unitPrice]);
 
         return $ticket->refresh();
     }

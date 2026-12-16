@@ -37,6 +37,11 @@ abstract class TestCase extends BaseTestCase
             'status' => 'RECEIVED',
             'part_id' => 1,
             'qty' => 1,
+            'unit_price' => 450000,
+            'labor_fee' => 100000,
+            'total_fee' => 0,
+            'technician_id' => null,
+            'technician_name' => null,
             'failure_reason' => null,
             'events' => [['to_status' => 'RECEIVED', 'note' => 'Đã giữ linh kiện', 'created_at' => '2026-11-26T01:00:00Z']]
         ];

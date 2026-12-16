@@ -13,6 +13,8 @@ class TicketValidator
      */
     public const SIMULATE_MODES = ['fail', 'slow', 'commit-then-timeout'];
 
+    public const MAX_LABOR_FEE = 10000000;
+
     /**
      * @param array $input
      * @return \Illuminate\Validation\Validator
@@ -77,6 +79,36 @@ class TicketValidator
     {
         return Validator::make($input, [
             'status' => ['nullable', Rule::in(array_column(TicketStatus::cases(), 'value'))]
+        ]);
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function assignValidator(array $input)
+    {
+        return Validator::make($input, [
+            'technician_id' => 'required|integer|min:1'
+        ], [
+            'technician_id.required' => 'Vui lòng chọn kỹ thuật viên.',
+            'technician_id.integer' => 'Kỹ thuật viên không hợp lệ.'
+        ]);
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function quoteValidator(array $input)
+    {
+        return Validator::make($input, [
+            'labor_fee' => 'required|integer|min:0|max:'.self::MAX_LABOR_FEE
+        ], [
+            'labor_fee.required' => 'Vui lòng nhập phí công.',
+            'labor_fee.integer' => 'Phí công phải là số nguyên (VND).',
+            'labor_fee.min' => 'Phí công không được âm.',
+            'labor_fee.max' => 'Phí công quá lớn.'
         ]);
     }
 }

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Reservation extends Model
 {
-    protected $fillable = ['ref', 'part_id', 'qty', 'status'];
+    protected $fillable = ['ref', 'part_id', 'qty', 'unit_price', 'status'];
 
     /**
      * @return BelongsTo

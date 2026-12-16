@@ -27,14 +27,14 @@ class TicketController extends Controller
     public function index(Request $request): JsonResponse
     {
         // 1. Validate bộ lọc
-        $data = $request->only(['status']);
+        $data = $request->only(['status', 'technician_id']);
         $validator = $this->ticketValidator->indexValidator($data);
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->first());
         }
 
         // 2. Gọi Service và phản hồi
-        return response()->json(['data' => $this->ticketService->list($data['status'] ?? null)]);
+        return response()->json(['data' => $this->ticketService->list($data['status'] ?? null, isset($data['technician_id']) ? (int) $data['technician_id'] : null)]);
     }
 
     /**
@@ -107,6 +107,42 @@ class TicketController extends Controller
 
         // 2. Gọi Service và phản hồi
         return response()->json(['data' => $this->ticketService->changeStatus($id, $data['status'], $request->header('X-Simulate'))]);
+    }
+
+    /**
+     * @param Request $request
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function assign(Request $request, int $id): JsonResponse
+    {
+        // 1. Validate dữ liệu
+        $data = $request->only(['technician_id', 'technician_name']);
+        $validator = $this->ticketValidator->assignValidator($data);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->first());
+        }
+
+        // 2. Gọi Service và phản hồi
+        return response()->json(['data' => $this->ticketService->assign($id, (int) $data['technician_id'], $data['technician_name'])]);
+    }
+
+    /**
+     * @param Request $request
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function quote(Request $request, int $id): JsonResponse
+    {
+        // 1. Validate dữ liệu
+        $data = $request->only(['labor_fee']);
+        $validator = $this->ticketValidator->quoteValidator($data);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->first());
+        }
+
+        // 2. Gọi Service và phản hồi
+        return response()->json(['data' => $this->ticketService->quote($id, (int) $data['labor_fee'])]);
     }
 
     /**

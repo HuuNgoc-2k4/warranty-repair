@@ -15,13 +15,17 @@
         @endcan
     </div>
 
-    <form method="GET" class="mb-4">
+    <form method="GET" class="mb-4 flex flex-col sm:flex-row gap-2 sm:items-center">
+        @if ($mine)
+            <input type="hidden" name="mine" value="1">
+        @endif
         <select name="status" onchange="this.form.submit()" class="min-h-11 w-full sm:w-60 rounded border border-gray-300 bg-white px-3">
             <option value="">Tất cả trạng thái</option>
             @foreach (TicketStatus::cases() as $case)
                 <option value="{{ $case->value }}" @selected($status === $case->value)>{{ $case->label() }}</option>
             @endforeach
         </select>
+        <a href="{{ route('tickets.index', array_filter(['status' => $status, 'mine' => $mine ? null : 1])) }}" class="inline-flex items-center justify-center min-h-11 px-4 rounded border {{ $mine ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-300 bg-white hover:bg-gray-100' }} text-sm">Phiếu giao cho tôi</a>
     </form>
 
     <div class="overflow-x-auto bg-white rounded-lg shadow">
@@ -32,6 +36,7 @@
                 <th class="px-3 py-2">Serial</th>
                 <th class="px-3 py-2">Khách hàng</th>
                 <th class="px-3 py-2">Bảo hành</th>
+                <th class="px-3 py-2">Kỹ thuật viên</th>
                 <th class="px-3 py-2">Trạng thái</th>
             </tr>
             </thead>
@@ -43,10 +48,11 @@
                     <td class="px-3 py-2 break-words">{{ $ticket['serial'] }}</td>
                     <td class="px-3 py-2 break-words">{{ $ticket['customer'] }}</td>
                     <td class="px-3 py-2">{{ $ticket['in_warranty'] ? 'Còn' : 'Hết' }}</td>
+                    <td class="px-3 py-2 break-words">{{ $ticket['technician_name'] ?? '—' }}</td>
                     <td class="px-3 py-2"><span class="px-2 py-1 rounded text-xs {{ $state?->badge() }}">{{ $state?->label() ?? $ticket['status'] }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">Chưa có phiếu nào.</td></tr>
+                <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500">Chưa có phiếu nào.</td></tr>
             @endforelse
             </tbody>
         </table>

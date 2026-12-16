@@ -39,7 +39,7 @@ flowchart LR
 
 - Gateway không chứa nghiệp vụ: xác thực nhân viên, gọi dịch vụ và hiển thị.
 - Repair là bộ điều phối (saga) của luồng tạo phiếu và hủy phiếu.
-- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.6) và gửi tin qua bot Telegram.
+- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.7) và gửi tin qua bot Telegram.
 - Mỗi dịch vụ theo luồng Controller → Validator → Service → Repository → Model.
 - Công nghệ: Laravel 13, PHP 8.4, MySQL 8; chạy bằng `./run-all.sh` hoặc `docker compose up --build`.
 
@@ -48,11 +48,11 @@ flowchart LR
 | Dịch vụ | Bảng | Cột chính |
 |---|---|---|
 | Warranty | `devices` | `serial` UNIQUE, `model`, `purchase_date`, `warranty_months` |
-| Repair | `tickets` | `serial`, `customer`, `phone`, `issue`, `in_warranty`, `status`, `part_id`, `qty`, `idempotency_key` UNIQUE, `request_hash`, `failure_reason` |
+| Repair | `tickets` | `serial`, `customer`, `phone`, `issue`, `in_warranty`, `status`, `part_id`, `qty`, `idempotency_key` UNIQUE, `request_hash`, `failure_reason`, `unit_price` (giá linh kiện chốt lúc giữ hàng), `labor_fee`, `technician_id` + `technician_name` (id người dùng ở gateway, không khóa ngoại) |
 | Repair | `ticket_events` | `ticket_id`, `from_status`, `to_status`, `note` (lịch sử đổi trạng thái) |
 | Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active`, `low_stock_threshold` (tồn từ mức này trở xuống là "sắp hết") |
 | Inventory | `stock_movements` | sổ xuất nhập kho chỉ thêm dòng: `part_id`, `type` (INITIAL / ADJUST_IN / ADJUST_OUT / RESERVE / RELEASE / CONSUME), `quantity`, `balance_after`, `ref`, `actor`, `note` |
-| Inventory | `reservations` | `ref` UNIQUE, `part_id`, `qty`, `status` (RESERVED / RELEASED / CONSUMED) |
+| Inventory | `reservations` | `ref` UNIQUE, `part_id`, `qty`, `unit_price` (giá chốt lúc giữ), `status` (RESERVED / RELEASED / CONSUMED) |
 | Repair | `outbox_events` | hộp thư đi: `event_id` UNIQUE, `type`, `payload` (JSON), `status` (PENDING / SENT / DEAD), `attempts`, `last_error` |
 | Notification | `notifications` | `event_id` UNIQUE, `type`, `ticket_id`, `to_status`, `channel`, `message`, `status` (PENDING / SENT / SKIPPED / FAILED), `error`, `sent_at` |
 | Gateway | `users` | tài khoản nhân viên, cột `role` (`ADMIN` / `STAFF` / `TECHNICIAN`) |
@@ -94,7 +94,7 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 | GET | `/parts/{id}/image` | Trả ảnh đã tải lên (phục vụ qua API có `X-Service-Key`, file không nằm trong `public/`); 404 `image_not_found` nếu chưa có ảnh |
 | PUT | `/parts/{id}` | Sửa thông tin (kèm file `image` thì gửi POST + `_method=PUT` dạng multipart vì PHP không đọc multipart của PUT; ảnh mới thay và xoá ảnh cũ, `reset_image=1` bỏ ảnh, không gửi gì thì giữ nguyên); `stock_delta` (nguyên, âm/dương) cộng/trừ kho nguyên tử cùng giao dịch, không ghi đè số tuyệt đối; 409 `out_of_stock` nếu giảm quá số còn; 409 `part_exists` |
 | DELETE | `/parts/{id}` | "Xoá" = ẩn (`is_active=false`), không xoá dòng vì phiếu và lượt giữ còn tham chiếu; idempotent về kết quả (lần hai 404); linh kiện đã ẩn không nhận lượt giữ mới nhưng lượt giữ cũ vẫn trả/dùng được |
-| POST | `/reservations` | Body `{ref, part_id, qty}`; 201 giữ mới, 200 gửi lại cùng `ref`; 409 `out_of_stock`; 404 `part_not_found` |
+| POST | `/reservations` | Body `{ref, part_id, qty}`; trả kèm `unit_price` (giá chốt lúc giữ); 201 giữ mới, 200 gửi lại cùng `ref`; 409 `out_of_stock`; 404 `part_not_found` |
 | GET | `/reservations/{ref}` | Tra lượt giữ; 404 `reservation_not_found` |
 | POST | `/reservations/{ref}/release` | Trả kho, idempotent; 409 `already_consumed` |
 | POST | `/reservations/{ref}/consume` | Đánh dấu đã dùng, idempotent; 409 `already_released` |
@@ -112,9 +112,11 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 |---|---|---|
 | POST | `/tickets` | Header `Idempotency-Key` bắt buộc; body `{serial, customer, phone, issue, part_id, qty}`. 201 tạo mới; 200 gửi lại; 202 chưa rõ kết quả (PENDING); 409 `out_of_stock` / `idempotency_key_conflict`; 422 `device_not_found` / `validation_failed`; 503 `warranty_unavailable` / `inventory_unavailable` |
 | GET | `/stats` | Số liệu dashboard: `total`, `by_status` (đủ mọi trạng thái), `in_warranty`, `out_of_warranty`, `created_today`, `top_parts` (`[{part_id, qty}]`, chỉ tính phiếu đã giữ được linh kiện) |
-| GET | `/tickets?status=` | Danh sách (mới nhất trước, tối đa 100) |
+| GET | `/tickets?status=&technician_id=` | Danh sách (mới nhất trước, tối đa 100); mỗi phiếu có `unit_price`, `labor_fee`, `technician_*` và `total_fee` |
 | GET | `/tickets/{id}` | Chi tiết kèm `events` |
 | POST | `/tickets/{id}/status` | Body `{status}`; 422 `invalid_transition`; 503 khi Inventory lỗi (phiếu giữ nguyên) |
+| POST | `/tickets/{id}/assign` | Body `{technician_id, technician_name}`; chỉ khi phiếu `RECEIVED`/`REPAIRING`, ngược lại 409 `ticket_not_open`; ghi vào lịch sử |
+| POST | `/tickets/{id}/quote` | Body `{labor_fee}` (0 – 10.000.000 VND); chỉ khi `RECEIVED`/`REPAIRING`/`DONE`, ngược lại 409 `ticket_not_open` |
 | POST | `/tickets/{id}/cancel` | 409 `ticket_pending` / `cancel_not_allowed` |
 | POST | `/tickets/reconcile` | Body `{older_than}` (giây, mặc định 60); trả `{checked, received, failed, pending}` |
 
@@ -215,11 +217,17 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 | Hủy phiếu | Có | Có | Không |
 | Đổi trạng thái sửa chữa | Có | Không | Có |
 | Đối soát phiếu chờ | Có | Không | Không |
+| Phân công kỹ thuật viên | Có | Có | Không |
+| Đặt phí công | Có | Không | Có |
 | Thêm, sửa, xoá linh kiện, điều chỉnh tồn kho | Có | Không | Không |
 
 Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
-### 6.6 Thông báo bất đồng bộ (outbox)
+### 6.6 Chi phí và phân công (snapshot giá giữa các dịch vụ)
+
+Giá linh kiện nằm ở Inventory nhưng phí khách trả phải ổn định theo thời điểm tiếp nhận. Vì vậy Inventory ghi giá hiện tại vào lượt giữ (`reservations.unit_price`, gửi lại cùng `ref` vẫn trả giá cũ), Repair đọc giá đó từ phản hồi giữ hàng (hoặc từ lượt giữ tra lại sau timeout) và lưu vào phiếu (`tickets.unit_price`) trong cùng giao dịch chuyển `PENDING → RECEIVED`. Đổi giá trong kho sau đó không ảnh hưởng phiếu cũ. `total_fee = 0` nếu còn bảo hành, ngược lại `unit_price × qty + labor_fee`. Phí công chỉnh được tới lúc `DONE`; phân công chỉ khi `RECEIVED`/`REPAIRING`. Cả hai ghi một dòng vào lịch sử phiếu nhưng không phát thông báo vì trạng thái không đổi. Kỹ thuật viên là người dùng của gateway: gateway lấy tên từ CSDL của mình rồi gửi `technician_id` và `technician_name` sang Repair, nên Repair không cần truy cập schema của gateway.
+
+### 6.7 Thông báo bất đồng bộ (outbox)
 
 Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng xử lý phiếu: gửi tin chậm hoặc lỗi không được làm chậm hay làm hỏng thao tác của nhân viên.
 
@@ -229,11 +237,11 @@ Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng 
 - Telegram: `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` đọc từ `.env`, chưa đặt thì trạng thái `SKIPPED` (chạy được khi dev). Tin gửi dạng văn bản thuần, không `parse_mode`; token không được ghi vào log hay phản hồi lỗi.
 - Gateway hiển thị mục "Thông báo đã gửi" ở trang phiếu; dịch vụ thông báo lỗi chỉ ẩn mục này.
 
-### 6.7 Dashboard (ghép dữ liệu ở gateway)
+### 6.8 Dashboard (ghép dữ liệu ở gateway)
 
 Trang `/dashboard` (trang đích sau khi đăng nhập) là API composition: gateway gọi `GET /stats` của Repair, `GET /devices` của Warranty và `GET /parts` của Inventory, rồi ghép lại, ví dụ lấy tên linh kiện từ Inventory cho `top_parts` của Repair vì Repair chỉ biết `part_id`. Ba nguồn được gọi độc lập, nguồn nào lỗi thì chỉ các ô dùng nguồn đó hiện "Không lấy được dữ liệu", trang vẫn hiện. Không dịch vụ nào query chéo schema của dịch vụ khác.
 
-### 6.8 Truy vết và ngắt mạch
+### 6.9 Truy vết và ngắt mạch
 
 - `X-Request-Id`: middleware `RequestId` ở cả 5 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
 - Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.

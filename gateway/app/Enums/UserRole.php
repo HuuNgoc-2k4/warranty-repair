@@ -18,6 +18,10 @@ enum UserRole: string
 
     public const ABILITY_MANAGE_INVENTORY = 'inventory.manage';
 
+    public const ABILITY_ASSIGN_TECHNICIAN = 'tickets.assign';
+
+    public const ABILITY_QUOTE = 'tickets.quote';
+
     /**
      * Xem phiếu và xem kho chỉ cần đăng nhập nên không nằm trong danh sách quyền này.
      *
@@ -30,7 +34,9 @@ enum UserRole: string
             self::ABILITY_CANCEL_TICKET,
             self::ABILITY_CHANGE_STATUS,
             self::ABILITY_RECONCILE,
-            self::ABILITY_MANAGE_INVENTORY
+            self::ABILITY_MANAGE_INVENTORY,
+            self::ABILITY_ASSIGN_TECHNICIAN,
+            self::ABILITY_QUOTE
         ];
     }
 
@@ -54,8 +60,8 @@ enum UserRole: string
     {
         return match ($this) {
             self::ADMIN => true,
-            self::STAFF => in_array($ability, [self::ABILITY_CREATE_TICKET, self::ABILITY_CANCEL_TICKET], true),
-            self::TECHNICIAN => $ability === self::ABILITY_CHANGE_STATUS
+            self::STAFF => in_array($ability, [self::ABILITY_CREATE_TICKET, self::ABILITY_CANCEL_TICKET, self::ABILITY_ASSIGN_TECHNICIAN], true),
+            self::TECHNICIAN => in_array($ability, [self::ABILITY_CHANGE_STATUS, self::ABILITY_QUOTE], true)
         };
     }
 }

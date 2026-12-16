@@ -29,6 +29,44 @@
         </dl>
     </div>
 
+    @php
+        $money = fn ($amount) => number_format((int) $amount, 0, ',', '.').' ₫';
+        $canAssign = in_array($ticket['status'], ['RECEIVED', 'REPAIRING'], true) && auth()->user()->can('tickets.assign');
+        $canQuote = in_array($ticket['status'], ['RECEIVED', 'REPAIRING', 'DONE'], true) && auth()->user()->can('tickets.quote');
+    @endphp
+    <div class="bg-white rounded-lg shadow p-4 sm:p-5 mb-4">
+        <h2 class="font-semibold mb-3">Chi phí và kỹ thuật viên</h2>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <div class="min-w-0"><dt class="text-gray-500">Kỹ thuật viên</dt><dd class="break-words">{{ $ticket['technician_name'] ?? 'Chưa phân công' }}</dd></div>
+            <div class="min-w-0"><dt class="text-gray-500">Linh kiện (giá chốt lúc giữ hàng)</dt><dd>{{ isset($ticket['unit_price']) ? $money($ticket['unit_price']).' × '.$ticket['qty'] : '—' }}</dd></div>
+            <div class="min-w-0"><dt class="text-gray-500">Phí công</dt><dd>{{ $money($ticket['labor_fee'] ?? 0) }}</dd></div>
+            <div class="min-w-0"><dt class="text-gray-500">Khách phải trả</dt><dd class="font-semibold">{{ $ticket['in_warranty'] ? 'Miễn phí (trong bảo hành)' : $money($ticket['total_fee'] ?? 0) }}</dd></div>
+        </dl>
+        @if ($canAssign || $canQuote)
+            <div class="mt-4 flex flex-col sm:flex-row gap-3">
+                @if ($canAssign)
+                    <form method="POST" action="{{ route('tickets.assign', $ticket['id']) }}" class="flex flex-col sm:flex-row gap-2 sm:flex-1 min-w-0">
+                        @csrf
+                        <select name="technician_id" required aria-label="Kỹ thuật viên" class="min-h-11 w-full rounded border border-gray-300 bg-white px-3">
+                            <option value="">-- Chọn kỹ thuật viên --</option>
+                            @foreach ($technicians as $technician)
+                                <option value="{{ $technician->id }}" @selected(($ticket['technician_id'] ?? null) === $technician->id)>{{ $technician->name }}</option>
+                            @endforeach
+                        </select>
+                        <button class="min-h-11 px-4 rounded border border-gray-300 hover:bg-gray-100 shrink-0">Phân công</button>
+                    </form>
+                @endif
+                @if ($canQuote)
+                    <form method="POST" action="{{ route('tickets.quote', $ticket['id']) }}" class="flex flex-col sm:flex-row gap-2 sm:flex-1 min-w-0">
+                        @csrf
+                        <input name="labor_fee" type="number" inputmode="numeric" min="0" step="1000" required value="{{ $ticket['labor_fee'] ?? 0 }}" aria-label="Phí công (₫)" class="min-h-11 w-full rounded border border-gray-300 px-3">
+                        <button class="min-h-11 px-4 rounded border border-gray-300 hover:bg-gray-100 shrink-0">Cập nhật phí công</button>
+                    </form>
+                @endif
+            </div>
+        @endif
+    </div>
+
     @if ($next || $canCancel || $canReconcile)
         <div class="bg-white rounded-lg shadow p-4 sm:p-5 mb-4 space-y-3">
             <h2 class="font-semibold">Thao tác</h2>
