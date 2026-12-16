@@ -8,6 +8,10 @@ class DeviceValidator
 {
     public const MAX_WARRANTY_MONTHS = 120;
 
+    public const MAX_FREE_REPAIRS_LIMIT = 20;
+
+    public const MAX_IMAGE_KB = 2048;
+
     /**
      * @param array $input
      * @return \Illuminate\Validation\Validator
@@ -23,7 +27,7 @@ class DeviceValidator
      */
     public function updateValidator(array $input)
     {
-        return Validator::make($input, $this->infoRules(), $this->messages());
+        return Validator::make($input, ['reset_image' => 'nullable|boolean'] + $this->infoRules(), $this->messages());
     }
 
     /**
@@ -48,7 +52,9 @@ class DeviceValidator
         return [
             'model' => 'required|string|max:255',
             'purchase_date' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'warranty_months' => 'required|integer|min:1|max:'.self::MAX_WARRANTY_MONTHS
+            'warranty_months' => 'required|integer|min:1|max:'.self::MAX_WARRANTY_MONTHS,
+            'max_free_repairs' => 'nullable|integer|min:1|max:'.self::MAX_FREE_REPAIRS_LIMIT,
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:'.self::MAX_IMAGE_KB
         ];
     }
 
@@ -67,7 +73,14 @@ class DeviceValidator
             'warranty_months.required' => 'Vui lòng nhập thời hạn bảo hành (tháng).',
             'warranty_months.integer' => 'Thời hạn bảo hành phải là số nguyên (tháng).',
             'warranty_months.min' => 'Thời hạn bảo hành tối thiểu 1 tháng.',
-            'warranty_months.max' => 'Thời hạn bảo hành quá dài.'
+            'warranty_months.max' => 'Thời hạn bảo hành quá dài.',
+            'max_free_repairs.integer' => 'Số lần sửa miễn phí phải là số nguyên.',
+            'max_free_repairs.min' => 'Số lần sửa miễn phí tối thiểu là 1.',
+            'max_free_repairs.max' => 'Số lần sửa miễn phí tối đa là '.self::MAX_FREE_REPAIRS_LIMIT.'.',
+            'image.image' => 'File tải lên phải là ảnh.',
+            'image.mimes' => 'Ảnh chỉ nhận định dạng jpg, png hoặc webp.',
+            'image.max' => 'Ảnh tối đa 2 MB.',
+            'image.uploaded' => 'Tải ảnh lên thất bại (có thể quá 2 MB).'
         ];
     }
 }

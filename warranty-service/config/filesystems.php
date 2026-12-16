@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Disk giữ ảnh thiết bị (riêng tư, chỉ phục vụ qua GET /devices/{serial}/image), đổi sang s3 khi chạy nhiều instance
+    'device_images' => env('DEVICE_IMAGES_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

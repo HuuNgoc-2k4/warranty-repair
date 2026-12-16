@@ -24,6 +24,8 @@ enum UserRole: string
 
     public const ABILITY_REGISTER_DEVICE = 'devices.register';
 
+    public const ABILITY_MANAGE_DEVICE = 'devices.manage';
+
     /**
      * Xem phiếu và xem kho chỉ cần đăng nhập nên không nằm trong danh sách quyền này.
      *
@@ -39,7 +41,8 @@ enum UserRole: string
             self::ABILITY_MANAGE_INVENTORY,
             self::ABILITY_ASSIGN_TECHNICIAN,
             self::ABILITY_QUOTE,
-            self::ABILITY_REGISTER_DEVICE
+            self::ABILITY_REGISTER_DEVICE,
+            self::ABILITY_MANAGE_DEVICE
         ];
     }
 
@@ -63,7 +66,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::ADMIN => true,
-            self::STAFF => in_array($ability, [self::ABILITY_CREATE_TICKET, self::ABILITY_CANCEL_TICKET, self::ABILITY_ASSIGN_TECHNICIAN, self::ABILITY_REGISTER_DEVICE], true),
+            self::STAFF => in_array($ability, [self::ABILITY_CREATE_TICKET, self::ABILITY_CANCEL_TICKET, self::ABILITY_ASSIGN_TECHNICIAN, self::ABILITY_REGISTER_DEVICE, self::ABILITY_MANAGE_DEVICE], true),
             self::TECHNICIAN => in_array($ability, [self::ABILITY_CHANGE_STATUS, self::ABILITY_QUOTE], true)
         };
     }

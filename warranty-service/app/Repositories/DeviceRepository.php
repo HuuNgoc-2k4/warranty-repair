@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Collection;
 class DeviceRepository
 {
     /**
+     * Tìm cả thiết bị đã ẩn (is_active = false), nơi cần lọc thì kiểm tra cờ ở Service.
+     *
      * @param string $serial
      * @return Device|null
      */
@@ -42,6 +44,6 @@ class DeviceRepository
      */
     public function all(): Collection
     {
-        return Device::query()->orderBy('serial')->get();
+        return Device::query()->where('is_active', true)->orderBy('serial')->get();
     }
 }

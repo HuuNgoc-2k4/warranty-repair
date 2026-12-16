@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Warranty Repair",
-    "description": "Chạy tuần tự trong Collection Runner. Cần ./run-all.sh hoặc docker compose đang chạy; Inventory bật APP_SIMULATE=true. Nên reset dữ liệu trước khi chạy (xem README).",
+    "description": "Chạy tuần tự trong Collection Runner. Cần ./run-all.sh hoặc docker compose đang chạy, Inventory bật APP_SIMULATE=true. Nên reset dữ liệu trước khi chạy (xem README).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -200,6 +200,30 @@
           ]
         },
         {
+          "name": "Thiết bị chưa có ảnh → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              }
+            ],
+            "url": "{{warranty_url}}/devices/{{new_serial}}/image"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 image_not_found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error_code).to.eql('image_not_found'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Đăng ký trùng serial → 409",
           "request": {
             "method": "POST",
@@ -226,6 +250,30 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('409 device_exists', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error_code).to.eql('device_exists'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa thiết bị vừa đăng ký",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              }
+            ],
+            "url": "{{warranty_url}}/devices/{{new_serial}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }

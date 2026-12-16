@@ -30,11 +30,52 @@ class ServiceGateway
 
     /**
      * @param array $data serial, model, purchase_date, warranty_months
+     * @param UploadedFile|null $image
      * @return array
      */
-    public function registerDevice(array $data): array
+    public function registerDevice(array $data, ?UploadedFile $image = null): array
     {
-        return $this->call('warranty', 'POST', '/devices', $data)['data'];
+        return $this->call('warranty', 'POST', '/devices', $data, [], $image ? ['image' => $image] : [])['data'];
+    }
+
+    /**
+     * Multipart không gửi được bằng PUT (PHP không parse), nên khi có ảnh dùng POST kèm _method=PUT.
+     *
+     * @param string $serial
+     * @param array $data model, purchase_date, warranty_months, max_free_repairs, reset_image
+     * @param UploadedFile|null $image
+     * @return array
+     */
+    public function updateDevice(string $serial, array $data, ?UploadedFile $image = null): array
+    {
+        $path = '/devices/'.rawurlencode($serial);
+        if ($image) {
+            return $this->call('warranty', 'POST', $path, $data + ['_method' => 'PUT'], [], ['image' => $image])['data'];
+        }
+
+        return $this->call('warranty', 'PUT', $path, $data)['data'];
+    }
+
+    /**
+     * @param string $serial
+     * @return array
+     */
+    public function deleteDevice(string $serial): array
+    {
+        return $this->call('warranty', 'DELETE', '/devices/'.rawurlencode($serial))['data'];
+    }
+
+    /**
+     * Lấy byte ảnh thiết bị từ Warranty để gateway phục vụ lại cho trình duyệt.
+     *
+     * @param string $serial
+     * @return array{body: string, type: string}
+     */
+    public function deviceImage(string $serial): array
+    {
+        $response = $this->send('warranty', 'GET', '/devices/'.rawurlencode($serial).'/image');
+
+        return ['body' => $response->body(), 'type' => (string) $response->header('Content-Type')];
     }
 
     /**

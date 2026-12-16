@@ -40,8 +40,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:'.UserRole::ABILITY_QUOTE)->whereNumber('id')->name('tickets.quote');
     Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])
         ->middleware('can:'.UserRole::ABILITY_CANCEL_TICKET)->whereNumber('id')->name('tickets.cancel');
+    Route::get('/devices/{serial}/image', [DeviceController::class, 'image'])->name('devices.image');
 
     Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
+    Route::middleware('can:'.UserRole::ABILITY_MANAGE_DEVICE)->group(function () {
+        Route::put('/devices/{serial}', [DeviceController::class, 'update'])->name('devices.update');
+        Route::delete('/devices/{serial}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+    });
     Route::post('/devices', [DeviceController::class, 'store'])
         ->middleware('can:'.UserRole::ABILITY_REGISTER_DEVICE)->name('devices.store');
 
