@@ -1,5 +1,5 @@
 # Chạy: docker compose up --build   (gateway http://localhost:8000)
-# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở cổng 8000-8004 (8004: notification-service).
+# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở ra máy các cổng 8000 (gateway, đổi bằng GATEWAY_PORT), 8101, 8102, 8103, 8104 (warranty, repair, inventory, notification); trong mạng Docker các dịch vụ vẫn gọi nhau ở 8001-8004.
 # Các dịch vụ gọi nhau qua nginx nhờ alias mạng (warranty-service, repair-service, inventory-service).
 # Biến trong environment ghi đè .env của từng app, nên .env local (127.0.0.1) không ảnh hưởng container.
 # Dùng chung một image PHP; mã nguồn mỗi app được mount vào /app.
@@ -38,7 +38,7 @@ services:
 
   web:
     image: nginx:alpine
-    ports: ["${GATEWAY_PORT:-8000}:8000", "8001:8001", "8002:8002", "8003:8003", "8004:8004"]
+    ports: ["${GATEWAY_PORT:-8000}:8000", "8101:8001", "8102:8002", "8103:8003", "8104:8004"]
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./docker/nginx/snippet.conf:/etc/nginx/snippet.conf:ro

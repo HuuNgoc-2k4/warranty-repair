@@ -71,7 +71,7 @@ Cần Docker và Docker Compose.
 docker compose up --build
 ```
 
-Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
+Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). Ba dịch vụ con trên máy ở các cổng 8101 (warranty), 8102 (repair), 8103 (inventory); muốn chạy `scripts/` hoặc Postman vào bản Docker thì đặt `WARRANTY_URL`, `REPAIR_URL`, `INVENTORY_URL` theo các cổng này. MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
 
 Thông báo Telegram: tạo bot qua BotFather, đặt `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `.env` ở thư mục gốc (Docker) hoặc trong `notification-service/.env` (máy cá nhân). Để trống thì dịch vụ vẫn chạy, chỉ lưu thông báo với trạng thái `SKIPPED`. Container `repair-relay` chạy tiến trình gửi outbox; Docker đã có sẵn schema `wr_notification` chỉ khi volume MySQL được tạo mới, nếu không hãy tạo thủ công (xem `docker/mysql/init.sql`).
 
