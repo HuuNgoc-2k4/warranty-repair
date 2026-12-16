@@ -143,6 +143,16 @@ class ServiceGateway
 
     /**
      * @param int $id
+     * @param string $phone
+     * @return array
+     */
+    public function lookupTicket(int $id, string $phone): array
+    {
+        return $this->call('repair', 'POST', '/tickets/lookup', ['id' => $id, 'phone' => $phone])['data'];
+    }
+
+    /**
+     * @param int $id
      * @param int $technicianId
      * @param string $technicianName
      * @return array

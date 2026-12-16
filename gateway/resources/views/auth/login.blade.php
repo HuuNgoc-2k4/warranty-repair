@@ -16,5 +16,6 @@
             </div>
             <button class="w-full min-h-11 rounded bg-indigo-600 text-white font-medium hover:bg-indigo-700">Đăng nhập</button>
         </form>
+        <p class="mt-4 text-sm text-center"><a href="{{ route('track') }}" class="text-indigo-700 underline inline-block py-3">Khách hàng: tra cứu phiếu sửa chữa</a></p>
     </div>
 @endsection

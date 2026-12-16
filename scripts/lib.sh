@@ -49,11 +49,14 @@ check() {
 reset_data() {
   [ -n "${SKIP_RESET:-}" ] && return
   if [ -n "${DOCKER:-}" ]; then
-    (cd "$ROOT" && docker compose exec -T inventory-app php artisan migrate:fresh --seed --force >/dev/null \
+    (cd "$ROOT" && docker compose exec -T warranty-app php artisan migrate:fresh --seed --force >/dev/null \
+      && docker compose exec -T inventory-app php artisan migrate:fresh --seed --force >/dev/null \
       && docker compose exec -T repair-app php artisan migrate:fresh --force >/dev/null \
       && docker compose exec -T notification-app php artisan migrate:fresh --force >/dev/null)
     return
   fi
+  # Warranty cũng reset: ref lần sửa là T{id} nên Repair về id 1 mà số lần sửa cũ còn thì đếm sai
+  (cd "$ROOT/warranty-service" && php artisan migrate:fresh --seed --force >/dev/null)
   (cd "$ROOT/inventory-service" && php artisan migrate:fresh --seed --force >/dev/null)
   (cd "$ROOT/repair-service" && php artisan migrate:fresh --force >/dev/null)
   (cd "$ROOT/notification-service" && php artisan migrate:fresh --force >/dev/null)

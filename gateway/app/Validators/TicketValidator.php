@@ -86,6 +86,23 @@ class TicketValidator
      * @param array $input
      * @return \Illuminate\Validation\Validator
      */
+    public function trackValidator(array $input)
+    {
+        return Validator::make($input, [
+            'id' => 'required|integer|min:1',
+            'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/']
+        ], [
+            'id.required' => 'Vui lòng nhập mã phiếu.',
+            'id.integer' => 'Mã phiếu phải là số.',
+            'phone.required' => 'Vui lòng nhập số điện thoại.',
+            'phone.regex' => 'Số điện thoại không hợp lệ.'
+        ]);
+    }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
     public function assignValidator(array $input)
     {
         return Validator::make($input, [

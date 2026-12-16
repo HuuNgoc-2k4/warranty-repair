@@ -69,6 +69,49 @@ class TicketService
     }
 
     /**
+     * Tra cứu công khai cho khách: phải khớp cả mã phiếu lẫn số điện thoại. Sai mã và sai số điện thoại
+     * cùng trả một lỗi 404 để không dò được mã phiếu nào tồn tại. Chỉ trả thông tin tối thiểu,
+     * không có ghi chú nội bộ (phân công, phí công) và không có thông tin khách khác.
+     *
+     * @param int $id
+     * @param string $phone
+     * @return array{id: int, status: string, in_warranty: bool, total_fee: int, timeline: array}
+     * @throws BusinessException
+     */
+    public function lookup(int $id, string $phone): array
+    {
+        $ticket = $this->tickets->findById($id);
+        if (!$ticket || !hash_equals($this->digitsOf($ticket->phone), $this->digitsOf($phone))) {
+            throw new BusinessException('Không tìm thấy phiếu với mã và số điện thoại này.', 'ticket_not_found', 404);
+        }
+
+        // Chỉ các lần đổi trạng thái; dòng cùng trạng thái là ghi chú nội bộ
+        $timeline = $ticket->events()->orderBy('id')->get()
+            ->filter(fn ($event) => $event->from_status !== $event->to_status)
+            ->map(fn ($event) => ['status' => $event->to_status, 'at' => $event->created_at->toIso8601String()])
+            ->values()->all();
+
+        return [
+            'id' => $ticket->id,
+            'status' => $ticket->status,
+            'in_warranty' => (bool) $ticket->in_warranty,
+            'total_fee' => $ticket->total_fee,
+            'timeline' => $timeline
+        ];
+    }
+
+    /**
+     * Chỉ giữ chữ số để "0901 234 567" và "0901-234-567" coi là cùng một số.
+     *
+     * @param string $phone
+     * @return string
+     */
+    protected function digitsOf(string $phone): string
+    {
+        return preg_replace('/\D+/', '', $phone);
+    }
+
+    /**
      * Phân công (hoặc đổi) kỹ thuật viên; tên được lưu kèm để hiển thị mà không phải gọi gateway.
      *
      * @param int $id

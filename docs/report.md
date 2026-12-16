@@ -39,7 +39,7 @@ flowchart LR
 
 - Gateway không chứa nghiệp vụ: xác thực nhân viên, gọi dịch vụ và hiển thị.
 - Repair là bộ điều phối (saga) của luồng tạo phiếu và hủy phiếu.
-- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.8) và gửi tin qua bot Telegram.
+- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.9) và gửi tin qua bot Telegram.
 - Mỗi dịch vụ theo luồng Controller → Validator → Service → Repository → Model.
 - Công nghệ: Laravel 13, PHP 8.4, MySQL 8; chạy bằng `./run-all.sh` hoặc `docker compose up --build`.
 
@@ -119,6 +119,7 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 | GET | `/tickets?status=&technician_id=` | Danh sách (mới nhất trước, tối đa 100); mỗi phiếu có `unit_price`, `labor_fee`, `technician_*` và `total_fee` |
 | GET | `/tickets/{id}` | Chi tiết kèm `events` |
 | POST | `/tickets/{id}/status` | Body `{status}`; 422 `invalid_transition`; 503 khi Inventory lỗi (phiếu giữ nguyên) |
+| POST | `/tickets/lookup` | Tra cứu công khai: body `{id, phone}` (phone so theo chữ số); trả `{id, status, in_warranty, total_fee, timeline[{status, at}]}`, không có ghi chú nội bộ; sai mã hoặc sai số điện thoại cùng 404 `ticket_not_found` |
 | POST | `/tickets/{id}/assign` | Body `{technician_id, technician_name}`; chỉ khi phiếu `RECEIVED`/`REPAIRING`, ngược lại 409 `ticket_not_open`; ghi vào lịch sử |
 | POST | `/tickets/{id}/quote` | Body `{labor_fee}` (0 – 10.000.000 VND); chỉ khi `RECEIVED`/`REPAIRING`/`DONE`, ngược lại 409 `ticket_not_open` |
 | POST | `/tickets/{id}/cancel` | 409 `ticket_pending` / `cancel_not_allowed` |
@@ -231,11 +232,15 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 
 Bảo hành còn hiệu lực khi chưa quá hạn VÀ thiết bị đã sửa miễn phí dưới 3 lần (`MAX_FREE_REPAIRS`). Số lần sửa thuộc dữ liệu của Warranty nên Repair không tự đếm: khi phiếu trong bảo hành (`in_warranty`) chuyển sang `DONE`, Repair gọi `POST /warranty/{serial}/repairs` với `ref = T{ticketId}` ngay trong giao dịch chuyển trạng thái. Lời gọi idempotent nhờ `warranty_repairs.ref` UNIQUE nên timeout rồi gửi lại không đếm hai lần; Warranty không trả lời thì giao dịch rollback, phiếu giữ nguyên `REPAIRING` và client gửi lại sau (đếm thiếu còn tệ hơn là chậm). Phiếu đã tạo lúc còn lượt vẫn được xử lý nốt dù lần sửa của nó làm thiết bị hết lượt.
 
-### 6.7 Chi phí và phân công (snapshot giá giữa các dịch vụ)
+### 6.7 Tra cứu công khai
+
+Khách vào `/track` ở gateway, không đăng nhập. Gateway giới hạn 10 lần mỗi phút theo IP (`throttle:10,1`, quá thì 429 mà không gọi sang Repair) vì mã phiếu tăng dần nên kẻ dò chỉ có số điện thoại để đoán. Repair đối chiếu mã phiếu và số điện thoại (chỉ so chữ số), sai bên nào cũng trả cùng một lỗi 404 để không lộ mã phiếu nào tồn tại, và chỉ trả trạng thái, chi phí, mốc thời gian; các dòng lịch sử cùng trạng thái (phân công, đổi phí công) bị loại vì là ghi chú nội bộ.
+
+### 6.8 Chi phí và phân công (snapshot giá giữa các dịch vụ)
 
 Giá linh kiện nằm ở Inventory nhưng phí khách trả phải ổn định theo thời điểm tiếp nhận. Vì vậy Inventory ghi giá hiện tại vào lượt giữ (`reservations.unit_price`, gửi lại cùng `ref` vẫn trả giá cũ), Repair đọc giá đó từ phản hồi giữ hàng (hoặc từ lượt giữ tra lại sau timeout) và lưu vào phiếu (`tickets.unit_price`) trong cùng giao dịch chuyển `PENDING → RECEIVED`. Đổi giá trong kho sau đó không ảnh hưởng phiếu cũ. `total_fee = 0` nếu còn bảo hành, ngược lại `unit_price × qty + labor_fee`. Phí công chỉnh được tới lúc `DONE`; phân công chỉ khi `RECEIVED`/`REPAIRING`. Cả hai ghi một dòng vào lịch sử phiếu nhưng không phát thông báo vì trạng thái không đổi. Kỹ thuật viên là người dùng của gateway: gateway lấy tên từ CSDL của mình rồi gửi `technician_id` và `technician_name` sang Repair, nên Repair không cần truy cập schema của gateway.
 
-### 6.8 Thông báo bất đồng bộ (outbox)
+### 6.9 Thông báo bất đồng bộ (outbox)
 
 Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng xử lý phiếu: gửi tin chậm hoặc lỗi không được làm chậm hay làm hỏng thao tác của nhân viên.
 
@@ -245,11 +250,11 @@ Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng 
 - Telegram: `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` đọc từ `.env`, chưa đặt thì trạng thái `SKIPPED` (chạy được khi dev). Tin gửi dạng văn bản thuần, không `parse_mode`; token không được ghi vào log hay phản hồi lỗi.
 - Gateway hiển thị mục "Thông báo đã gửi" ở trang phiếu; dịch vụ thông báo lỗi chỉ ẩn mục này.
 
-### 6.9 Dashboard (ghép dữ liệu ở gateway)
+### 6.10 Dashboard (ghép dữ liệu ở gateway)
 
 Trang `/dashboard` (trang đích sau khi đăng nhập) là API composition: gateway gọi `GET /stats` của Repair, `GET /devices` của Warranty và `GET /parts` của Inventory, rồi ghép lại, ví dụ lấy tên linh kiện từ Inventory cho `top_parts` của Repair vì Repair chỉ biết `part_id`. Ba nguồn được gọi độc lập, nguồn nào lỗi thì chỉ các ô dùng nguồn đó hiện "Không lấy được dữ liệu", trang vẫn hiện. Không dịch vụ nào query chéo schema của dịch vụ khác.
 
-### 6.10 Truy vết và ngắt mạch
+### 6.11 Truy vết và ngắt mạch
 
 - `X-Request-Id`: middleware `RequestId` ở cả 5 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
 - Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.
@@ -261,13 +266,14 @@ Lệnh chạy và cách tái hiện nằm ở `README.md`. Kết quả của l�
 
 | Loại | Phạm vi | Kết quả |
 |---|---|---|
-| PHPUnit `warranty-service` | tra cứu, hết hạn, đúng ngày hết hạn, serial lạ, sai key | 6 test đạt |
-| PHPUnit `inventory-service` | giữ/trả/dùng, idempotent theo ref, hết hàng, simulate fail | 13 test đạt |
-| PHPUnit `repair-service` | tạo phiếu, idempotency, timeout trước/sau khi ghi, lỗi liên tục, PENDING, đối soát, vòng đời, hủy | 33 test đạt |
-| PHPUnit `gateway` | chặn khách chưa đăng nhập, đăng nhập, form, chuyển `Idempotency-Key`/`X-Simulate`, xử lý lỗi dịch vụ, phân quyền theo vai trò | 25 test đạt |
-| `scripts/e2e.sh` (curl, dịch vụ thật, MySQL) | 13 nhóm tình huống gồm simulate `fail`/`slow`/`commit-then-timeout`, đăng nhập, phân quyền qua gateway và thông báo outbox | tất cả đạt, trên máy và trong Docker |
+| PHPUnit `warranty-service` | tra cứu, hết hạn, serial lạ, sai key, đăng ký thiết bị, hạn mức sửa miễn phí idempotent | 12 test đạt |
+| PHPUnit `inventory-service` | giữ/trả/dùng, idempotent theo ref, hết hàng, simulate fail, CRUD linh kiện, sổ xuất nhập, giá chốt lúc giữ | 33 test đạt |
+| PHPUnit `repair-service` | tạo phiếu, idempotency, timeout trước/sau khi ghi, lỗi liên tục, PENDING, đối soát, vòng đời, hủy, outbox, thống kê, chi phí và phân công, đếm lần sửa bảo hành, tra cứu công khai, ngắt mạch | 59 test đạt |
+| PHPUnit `notification-service` | nhận sự kiện idempotent, gửi Telegram thành công/lỗi/chưa cấu hình, truy vết | 8 test đạt |
+| PHPUnit `gateway` | chặn khách chưa đăng nhập, đăng nhập, form, chuyển `Idempotency-Key`/`X-Simulate`, xử lý lỗi dịch vụ, phân quyền theo vai trò, dashboard, kho, thiết bị, chi phí/phân công, tra cứu công khai và giới hạn tần suất | 60 test đạt |
+| `scripts/e2e.sh` (curl, dịch vụ thật, MySQL) | 13 nhóm tình huống gồm simulate `fail`/`slow`/`commit-then-timeout`, đăng nhập, phân quyền qua gateway và thông báo outbox | đạt ở lần chạy trước khi thêm nhóm 13 (outbox) và kiểm dashboard; chưa chạy lại sau đó |
 | `scripts/concurrency.sh` | 10 yêu cầu song song vào linh kiện còn 1; cùng `ref`; cùng `Idempotency-Key` | đúng 1 thành công, kho = 0, một phiếu |
-| `postman/*.json` | 37 request có script kiểm tra; chạy bằng Collection Runner | chưa chạy thử trong Postman |
+| `postman/*.json` | 66 request có script kiểm tra; chạy bằng Collection Runner | chưa chạy thử trong Postman |
 
 Ghi chú: test PHPUnit chạy trên SQLite in-memory nên không kiểm khóa dòng của MySQL; phần đó được kiểm bằng `scripts/concurrency.sh`.
 

@@ -6,7 +6,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
+
+// Trang công khai cho khách: không cần đăng nhập, giới hạn tần suất để không dò được số điện thoại
+Route::get('/track', [TrackingController::class, 'form'])->name('track');
+Route::post('/track', [TrackingController::class, 'lookup'])->middleware('throttle:10,1')->name('track.lookup');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

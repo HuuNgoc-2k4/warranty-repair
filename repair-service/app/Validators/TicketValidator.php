@@ -108,4 +108,21 @@ class TicketValidator
             'labor_fee.max' => 'Phí công quá lớn.'
         ]);
     }
+
+    /**
+     * @param array $input
+     * @return \Illuminate\Validation\Validator
+     */
+    public function lookupValidator(array $input)
+    {
+        return Validator::make($input, [
+            'id' => 'required|integer|min:1',
+            'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/']
+        ], [
+            'id.required' => 'Thiếu mã phiếu.',
+            'id.integer' => 'Mã phiếu không hợp lệ.',
+            'phone.required' => 'Thiếu số điện thoại.',
+            'phone.regex' => 'Số điện thoại không hợp lệ.'
+        ]);
+    }
 }

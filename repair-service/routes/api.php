@@ -10,6 +10,7 @@ Route::middleware('service.key')->group(function () {
     Route::post('/tickets/reconcile', [TicketController::class, 'reconcile']);
     Route::get('/tickets/{id}', [TicketController::class, 'show'])->whereNumber('id');
     Route::post('/tickets/{id}/status', [TicketController::class, 'changeStatus'])->whereNumber('id');
+    Route::post('/tickets/lookup', [TicketController::class, 'lookup']);
     Route::post('/tickets/{id}/assign', [TicketController::class, 'assign'])->whereNumber('id');
     Route::post('/tickets/{id}/quote', [TicketController::class, 'quote'])->whereNumber('id');
     Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])->whereNumber('id');

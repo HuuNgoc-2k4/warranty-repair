@@ -39,6 +39,7 @@ Nguyên tắc chính:
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
 - Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào) và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện.
 - Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch; tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
+- Khách tra cứu phiếu không cần đăng nhập tại `/track` (mã phiếu + số điện thoại, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ; sai mã hay sai số điện thoại đều báo "không tìm thấy".
 - Đăng ký thiết bị bảo hành ở trang Thiết bị; mỗi thiết bị được sửa miễn phí tối đa 3 lần: Repair báo Warranty mỗi khi phiếu trong bảo hành sửa xong (idempotent), đủ 3 lần thì thiết bị hết bảo hành dù còn hạn.
 - Chi phí và phân công: giá linh kiện được chốt vào phiếu lúc giữ hàng (đổi giá kho sau đó không làm lệch phiếu cũ), phí công do kỹ thuật viên đặt, khách trả 0 nếu còn bảo hành; phân công kỹ thuật viên và lọc "Phiếu giao cho tôi".
 - Dashboard tổng quan: số phiếu theo trạng thái, trong/ngoài bảo hành, linh kiện sắp hết và dùng nhiều nhất, ghép từ cả ba dịch vụ (một dịch vụ lỗi chỉ ẩn ô của nó).
@@ -128,7 +129,7 @@ Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVIC
 | Warranty `:8001` | `GET /devices`, `POST /devices`, `PUT /devices/{serial}`, `GET /warranty/{serial}`, `POST /warranty/{serial}/repairs` |
 | Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
 | Notification `:8004` | `POST /notifications` (idempotent theo `event_id`), `GET /notifications?ticket_id=` |
-| Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /stats`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/quote`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
+| Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /stats`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/assign`, `POST /tickets/{id}/quote`, `POST /tickets/lookup`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
 
 Ví dụ tạo phiếu:
 
@@ -164,7 +165,7 @@ Test tự động của từng app (SQLite in-memory, không cần MySQL):
 cd repair-service && php artisan test --compact
 ```
 
-Kịch bản chạy trên hệ thống thật (cần hệ thống đang chạy và Inventory bật `APP_SIMULATE=true`). Hai script này xóa sạch dữ liệu Repair và Inventory (`migrate:fresh`); thêm `DOCKER=1` nếu hệ thống chạy bằng Docker:
+Kịch bản chạy trên hệ thống thật (cần hệ thống đang chạy và Inventory bật `APP_SIMULATE=true`). Hai script này xóa sạch dữ liệu Repair, Inventory, Warranty và Notification (`migrate:fresh`); thêm `DOCKER=1` nếu hệ thống chạy bằng Docker:
 
 ```bash
 ./scripts/e2e.sh          # 13 nhóm tình huống, gồm mô phỏng lỗi, đăng nhập, phân quyền qua gateway và thông báo outbox

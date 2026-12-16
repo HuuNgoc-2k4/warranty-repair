@@ -111,6 +111,23 @@ class TicketController extends Controller
 
     /**
      * @param Request $request
+     * @return JsonResponse
+     */
+    public function lookup(Request $request): JsonResponse
+    {
+        // 1. Validate dữ liệu
+        $data = $request->only(['id', 'phone']);
+        $validator = $this->ticketValidator->lookupValidator($data);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->first());
+        }
+
+        // 2. Gọi Service và phản hồi
+        return response()->json(['data' => $this->ticketService->lookup((int) $data['id'], $data['phone'])]);
+    }
+
+    /**
+     * @param Request $request
      * @param int $id
      * @return JsonResponse
      */
