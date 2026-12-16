@@ -33,7 +33,7 @@ class GatewayTest extends TestCase
         $this->post('/login', ['email' => 'staff@gmail.com', 'password' => 'wrong'])->assertRedirect()->assertSessionHas('error');
         $this->assertGuest();
 
-        $this->post('/login', ['email' => 'staff@gmail.com', 'password' => 'password'])->assertRedirect(route('tickets.index'));
+        $this->post('/login', ['email' => 'staff@gmail.com', 'password' => 'password'])->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
 
         $this->post('/logout')->assertRedirect('/login');

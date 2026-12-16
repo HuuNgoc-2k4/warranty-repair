@@ -21,6 +21,8 @@ class TicketService
 
     protected const REF_PREFIX = 'T';
 
+    protected const TOP_PARTS_LIMIT = 5;
+
     protected const FAILURE_INVENTORY_UNAVAILABLE = 'inventory_unavailable';
 
     /**
@@ -51,6 +53,35 @@ class TicketService
     public function list(?string $status): Collection
     {
         return $this->tickets->list($status, self::LIST_LIMIT);
+    }
+
+    /**
+     * Số liệu tổng quan cho dashboard: phiếu theo trạng thái, trong/ngoài bảo hành, phiếu hôm nay, linh kiện dùng nhiều nhất.
+     *
+     * @return array
+     */
+    public function stats(): array
+    {
+        $byStatus = array_replace(
+            array_fill_keys(array_column(TicketStatus::cases(), 'value'), 0),
+            $this->tickets->countByStatus()
+        );
+        // Chỉ phiếu đã giữ được linh kiện mới tính là "đã dùng"; PENDING/FAILED/CANCELLED thì kho đã trả hoặc chưa trừ
+        $usedStatuses = [
+            TicketStatus::RECEIVED->value,
+            TicketStatus::REPAIRING->value,
+            TicketStatus::DONE->value,
+            TicketStatus::RETURNED->value
+        ];
+
+        return [
+            'total' => array_sum($byStatus),
+            'by_status' => $byStatus,
+            'in_warranty' => $this->tickets->countByWarranty(true),
+            'out_of_warranty' => $this->tickets->countByWarranty(false),
+            'created_today' => $this->tickets->countCreatedSince(now()->startOfDay()),
+            'top_parts' => $this->tickets->topParts($usedStatuses, self::TOP_PARTS_LIMIT)
+        ];
     }
 
     /**

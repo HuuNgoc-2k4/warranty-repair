@@ -78,7 +78,8 @@ token() { curl -s -b "$JAR" -c "$JAR" "$GATEWAY$1" | sed -n 's/.*name="_token" v
 status_of() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -c "$JAR" "$@"; }
 check "chưa đăng nhập bị chuyển hướng" "$(status_of "$GATEWAY/tickets")" 302
 check "sai mật khẩu bị từ chối" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=sai' "$GATEWAY/login")" "$GATEWAY/login"
-check "đăng nhập đúng" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=password' "$GATEWAY/login")" "$GATEWAY/tickets"
+check "đăng nhập đúng" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "_token=$(token /login)" -d 'email=staff1@gmail.com' -d 'password=password' "$GATEWAY/login")" "$GATEWAY/dashboard"
+check "tổng quan 200" "$(status_of "$GATEWAY/dashboard")" 200
 check "danh sách phiếu 200" "$(status_of "$GATEWAY/tickets")" 200
 check "trang kho 200" "$(status_of "$GATEWAY/inventory")" 200
 CREATE_TOKEN=$(token /tickets/create)

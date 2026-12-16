@@ -104,6 +104,14 @@ class ServiceGateway
     }
 
     /**
+     * @return array
+     */
+    public function stats(): array
+    {
+        return $this->call('repair', 'GET', '/stats')['data'];
+    }
+
+    /**
      * @param string|null $status
      * @return array
      */

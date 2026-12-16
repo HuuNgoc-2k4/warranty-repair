@@ -861,6 +861,31 @@
           ]
         },
         {
+          "name": "Thống kê tổng quan (dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              }
+            ],
+            "url": "{{repair_url}}/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('có đủ số liệu', () => { const s = pm.response.json().data; pm.expect(s).to.have.all.keys('total','by_status','in_warranty','out_of_warranty','created_today','top_parts'); pm.expect(s.by_status).to.have.all.keys('PENDING','RECEIVED','REPAIRING','DONE','RETURNED','CANCELLED','FAILED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "2. Gửi lại cùng Idempotency-Key → cùng phiếu",
           "request": {
             "method": "POST",

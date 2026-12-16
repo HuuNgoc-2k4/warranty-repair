@@ -61,6 +61,55 @@ class TicketRepository
     }
 
     /**
+     * Số phiếu theo từng trạng thái (chỉ có khóa của trạng thái đang có phiếu).
+     *
+     * @return array<string, int>
+     */
+    public function countByStatus(): array
+    {
+        return Ticket::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($total) => (int) $total)->all();
+    }
+
+    /**
+     * @param bool $inWarranty
+     * @return int
+     */
+    public function countByWarranty(bool $inWarranty): int
+    {
+        return Ticket::query()->where('in_warranty', $inWarranty)->count();
+    }
+
+    /**
+     * @param \DateTimeInterface $since
+     * @return int
+     */
+    public function countCreatedSince(\DateTimeInterface $since): int
+    {
+        return Ticket::query()->where('created_at', '>=', $since)->count();
+    }
+
+    /**
+     * Linh kiện được dùng nhiều nhất, chỉ tính phiếu ở các trạng thái đã thật sự giữ linh kiện.
+     *
+     * @param array<int, string> $statuses
+     * @param int $limit
+     * @return array<int, array{part_id: int, qty: int}>
+     */
+    public function topParts(array $statuses, int $limit): array
+    {
+        return Ticket::query()
+            ->selectRaw('part_id, sum(qty) as qty')
+            ->whereIn('status', $statuses)
+            ->groupBy('part_id')
+            ->orderByDesc('qty')
+            ->orderBy('part_id')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($row) => ['part_id' => (int) $row->part_id, 'qty' => (int) $row->qty])
+            ->all();
+    }
+
+    /**
      * Phiếu PENDING đã quá lâu: kết quả giữ linh kiện của chúng cần được đối soát.
      *
      * @param int $olderThanSeconds

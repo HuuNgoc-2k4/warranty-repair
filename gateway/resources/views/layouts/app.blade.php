@@ -11,8 +11,9 @@
 @auth
     <header class="bg-white border-b border-gray-200">
         <div class="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <a href="{{ route('tickets.index') }}" class="font-semibold text-indigo-700 py-2">Bảo hành &amp; sửa chữa</a>
+            <a href="{{ route('dashboard') }}" class="font-semibold text-indigo-700 py-2">Bảo hành &amp; sửa chữa</a>
             <nav class="flex gap-1 text-sm">
+                <a href="{{ route('dashboard') }}" class="px-3 py-3 rounded hover:bg-gray-100">Tổng quan</a>
                 <a href="{{ route('tickets.index') }}" class="px-3 py-3 rounded hover:bg-gray-100">Phiếu</a>
                 @can('tickets.create')
                     <a href="{{ route('tickets.create') }}" class="px-3 py-3 rounded hover:bg-gray-100">Tạo phiếu</a>

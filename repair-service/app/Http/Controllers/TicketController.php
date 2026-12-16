@@ -38,6 +38,14 @@ class TicketController extends Controller
     }
 
     /**
+     * @return JsonResponse
+     */
+    public function stats(): JsonResponse
+    {
+        return response()->json(['data' => $this->ticketService->stats()]);
+    }
+
+    /**
      * @param int $id
      * @return JsonResponse
      */

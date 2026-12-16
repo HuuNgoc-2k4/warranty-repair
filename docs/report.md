@@ -98,6 +98,7 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 | Method | Đường dẫn | Kết quả |
 |---|---|---|
 | POST | `/tickets` | Header `Idempotency-Key` bắt buộc; body `{serial, customer, phone, issue, part_id, qty}`. 201 tạo mới; 200 gửi lại; 202 chưa rõ kết quả (PENDING); 409 `out_of_stock` / `idempotency_key_conflict`; 422 `device_not_found` / `validation_failed`; 503 `warranty_unavailable` / `inventory_unavailable` |
+| GET | `/stats` | Số liệu dashboard: `total`, `by_status` (đủ mọi trạng thái), `in_warranty`, `out_of_warranty`, `created_today`, `top_parts` (`[{part_id, qty}]`, chỉ tính phiếu đã giữ được linh kiện) |
 | GET | `/tickets?status=` | Danh sách (mới nhất trước, tối đa 100) |
 | GET | `/tickets/{id}` | Chi tiết kèm `events` |
 | POST | `/tickets/{id}/status` | Body `{status}`; 422 `invalid_transition`; 503 khi Inventory lỗi (phiếu giữ nguyên) |
@@ -205,7 +206,11 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 
 Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
-### 6.6 Truy vết và ngắt mạch
+### 6.6 Dashboard (ghép dữ liệu ở gateway)
+
+Trang `/dashboard` (trang đích sau khi đăng nhập) là API composition: gateway gọi `GET /stats` của Repair, `GET /devices` của Warranty và `GET /parts` của Inventory, rồi ghép lại, ví dụ lấy tên linh kiện từ Inventory cho `top_parts` của Repair vì Repair chỉ biết `part_id`. Ba nguồn được gọi độc lập, nguồn nào lỗi thì chỉ các ô dùng nguồn đó hiện "Không lấy được dữ liệu", trang vẫn hiện. Không dịch vụ nào query chéo schema của dịch vụ khác.
+
+### 6.7 Truy vết và ngắt mạch
 
 - `X-Request-Id`: middleware `RequestId` ở cả 4 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
 - Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.
