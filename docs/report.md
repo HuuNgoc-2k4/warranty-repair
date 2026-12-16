@@ -201,6 +201,12 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 
 Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
+### 6.6 Truy vết và ngắt mạch
+
+- `X-Request-Id`: middleware `RequestId` ở cả 4 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
+- Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.
+- Với Repair, mạch mở được coi như "chưa rõ kết quả" giống timeout: saga không tự kết luận thất bại, phiếu `PENDING` chờ đối soát. Ở Gateway, mạch mở trả `service_unavailable` kèm thông báo "đang tạm ngưng", trang vẫn hiện như khi dịch vụ chết.
+
 ## 7. Kiểm thử
 
 Lệnh chạy và cách tái hiện nằm ở `README.md`. Kết quả của lần chạy cuối:

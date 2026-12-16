@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: '',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\RequestId::class);
         $middleware->alias([
             'service.key' => \App\Http\Middleware\ServiceKey::class,
         ]);

@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Chạy sau nginx / Cloudflare Tunnel: tin X-Forwarded-* để URL và cookie dùng đúng https
         $middleware->trustProxies(at: '*');
+        $middleware->prepend(\App\Http\Middleware\RequestId::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

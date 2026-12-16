@@ -25,6 +25,8 @@ Nguyên tắc chính:
 - Ghi liên dịch vụ idempotent: `Idempotency-Key` ở Repair, `ref` UNIQUE ở Inventory.
 - Timeout không có nghĩa là thất bại: tra lại trạng thái (`GET /reservations/{ref}`) trước khi gửi lại, hủy hoặc bù trừ.
 - Trừ kho nguyên tử bằng `UPDATE ... WHERE available >= qty`, nên đặt hàng đồng thời không làm âm kho.
+- Truy vết: mọi request mang `X-Request-Id` (gateway sinh, các dịch vụ chuyển tiếp) và mã này nằm trong mọi dòng log.
+- Chịu lỗi: Gateway và Repair ngắt mạch khi một dịch vụ lỗi liên tiếp (5 lần), mở mạch 20 giây rồi tự thử lại.
 
 ## Chức năng
 

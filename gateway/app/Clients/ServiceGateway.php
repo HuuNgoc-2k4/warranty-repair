@@ -3,9 +3,11 @@
 namespace App\Clients;
 
 use App\Exceptions\ServiceException;
+use App\Support\CircuitBreaker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -186,6 +188,7 @@ class ServiceGateway
 
     /**
      * Gửi request tới một dịch vụ; mất kết nối hoặc phản hồi lỗi thì ném ServiceException.
+     * Mạch của dịch vụ đang mở (lỗi liên tiếp) thì báo lỗi ngay, không chờ timeout.
      *
      * @param string $service
      * @param string $method
@@ -198,9 +201,14 @@ class ServiceGateway
      */
     protected function send(string $service, string $method, string $path, array $data = [], array $headers = [], array $files = []): Response
     {
+        $breaker = app(CircuitBreaker::class);
+        if ($breaker->isOpen($service)) {
+            throw new ServiceException("Dịch vụ {$service} đang tạm ngưng sau nhiều lỗi liên tiếp, vui lòng thử lại sau ít giây.", ServiceException::UNAVAILABLE, 503);
+        }
+
         try {
             $request = Http::baseUrl((string) config("services.{$service}_url"))
-                ->withHeaders(['X-Service-Key' => (string) config('services.service_key')] + $headers)
+                ->withHeaders(['X-Service-Key' => (string) config('services.service_key')] + array_filter(['X-Request-Id' => Context::get('request_id')]) + $headers)
                 ->acceptJson()
                 ->timeout(self::TIMEOUT_SECONDS)
                 ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS);
@@ -214,8 +222,16 @@ class ServiceGateway
             };
             $response = $request->send($method, $path, $options);
         } catch (ConnectionException $e) {
+            $breaker->recordFailure($service);
             Log::warning("{$service} {$method} {$path} không kết nối được: {$e->getMessage()}");
             throw new ServiceException("Không kết nối được dịch vụ {$service}.", ServiceException::UNAVAILABLE, 503);
+        }
+
+        // Chỉ lỗi phía dịch vụ (5xx) mới tính vào mạch; 4xx là dịch vụ vẫn sống và từ chối có chủ đích
+        if ($response->serverError()) {
+            $breaker->recordFailure($service);
+        } else {
+            $breaker->recordSuccess($service);
         }
 
         if (!$response->successful()) {
