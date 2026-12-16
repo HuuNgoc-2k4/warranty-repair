@@ -86,12 +86,12 @@ abstract class ServiceClient
     }
 
     /**
-     * Mã truy vết của request đang xử lý, chuyển tiếp để log các dịch vụ cùng một mã.
+     * Mã truy vết và người thao tác của request đang xử lý, chuyển tiếp để dịch vụ sau ghi log/sổ kho cùng một mã và người.
      *
      * @return array<string, string>
      */
     protected function traceHeaders(): array
     {
-        return array_filter(['X-Request-Id' => Context::get('request_id')]);
+        return array_filter(['X-Request-Id' => Context::get('request_id'), 'X-User' => Context::get('actor')]);
     }
 }

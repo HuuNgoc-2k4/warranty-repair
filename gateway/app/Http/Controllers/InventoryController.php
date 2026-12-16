@@ -44,6 +44,24 @@ class InventoryController extends Controller
     }
 
     /**
+     * Lịch sử xuất nhập kho của một linh kiện.
+     *
+     * @param int $id
+     * @return View|RedirectResponse
+     */
+    public function movements(int $id): View|RedirectResponse
+    {
+        try {
+            $part = $this->services->part($id);
+            $movements = $this->services->partMovements($id);
+        } catch (ServiceException $e) {
+            return redirect()->route('inventory.index')->with('error', $e->getMessage());
+        }
+
+        return view('inventory.movements', ['part' => $part, 'movements' => $movements]);
+    }
+
+    /**
      * @return View
      */
     public function create(): View
@@ -58,7 +76,7 @@ class InventoryController extends Controller
     public function store(Request $request): RedirectResponse
     {
         // 1. Validate dữ liệu
-        $input = $request->only(['name', 'type', 'brand', 'price', 'image', 'description', 'available']);
+        $input = $request->only(['name', 'type', 'brand', 'price', 'low_stock_threshold', 'image', 'description', 'available']);
         $validator = $this->partValidator->storeValidator($input);
         if ($validator->fails()) {
             return back()->withInput()->withErrors($validator);
@@ -98,7 +116,7 @@ class InventoryController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         // 1. Validate dữ liệu
-        $input = $request->only(['name', 'type', 'brand', 'price', 'image', 'reset_image', 'description', 'stock_delta']);
+        $input = $request->only(['name', 'type', 'brand', 'price', 'low_stock_threshold', 'image', 'reset_image', 'description', 'stock_delta']);
         $validator = $this->partValidator->updateValidator($input);
         if ($validator->fails()) {
             return back()->withInput()->withErrors($validator);

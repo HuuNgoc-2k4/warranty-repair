@@ -14,7 +14,7 @@ class PartController extends Controller
     /**
      * Các field thông tin danh mục mà client được gửi lên.
      */
-    protected const INFO_FIELDS = ['name', 'type', 'brand', 'price', 'description'];
+    protected const INFO_FIELDS = ['name', 'type', 'brand', 'price', 'description', 'low_stock_threshold'];
 
     /**
      * @param InventoryService $inventoryService
@@ -27,11 +27,21 @@ class PartController extends Controller
     }
 
     /**
+     * @param Request $request
      * @return JsonResponse
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->inventoryService->listParts()]);
+        return response()->json(['data' => $this->inventoryService->listParts($request->boolean('low_stock'))]);
+    }
+
+    /**
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function movements(int $id): JsonResponse
+    {
+        return response()->json(['data' => $this->inventoryService->listMovements($id)]);
     }
 
     /**

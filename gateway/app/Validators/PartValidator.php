@@ -46,6 +46,7 @@ class PartValidator
             'type' => ['required', Rule::in(array_column(PartType::cases(), 'value'))],
             'brand' => 'nullable|string|max:255',
             'price' => 'required|integer|min:0|max:'.self::MAX_PRICE,
+            'low_stock_threshold' => 'nullable|integer|min:0|max:'.self::MAX_STOCK,
             // Không nhận SVG tải lên vì SVG có thể chứa script
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:'.self::MAX_IMAGE_KB,
             'reset_image' => 'nullable|boolean',
@@ -70,6 +71,9 @@ class PartValidator
             'image.mimes' => 'Ảnh chỉ nhận định dạng jpg, png hoặc webp.',
             'image.max' => 'Ảnh tối đa 2 MB.',
             'image.uploaded' => 'Tải ảnh lên thất bại (có thể quá 2 MB).',
+            'low_stock_threshold.integer' => 'Ngưỡng cảnh báo phải là số nguyên.',
+            'low_stock_threshold.min' => 'Ngưỡng cảnh báo không được âm.',
+            'low_stock_threshold.max' => 'Ngưỡng cảnh báo quá lớn.',
             'available.required' => 'Vui lòng nhập số lượng ban đầu.',
             'available.integer' => 'Số lượng phải là số nguyên.',
             'available.min' => 'Số lượng không được âm.',

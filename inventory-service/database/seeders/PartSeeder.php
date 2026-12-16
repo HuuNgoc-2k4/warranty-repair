@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Enums\PartType;
+use App\Enums\StockMovementType;
 use App\Models\Part;
+use App\Models\StockMovement;
 use Illuminate\Database\Seeder;
 
 class PartSeeder extends Seeder
@@ -32,7 +34,18 @@ class PartSeeder extends Seeder
         ] as $part) {
             $stock = ['available' => $part['available']];
             unset($part['available']);
-            Part::query()->firstOrCreate(['name' => $part['name']], $stock)->update($part);
+            $model = Part::query()->firstOrCreate(['name' => $part['name']], $stock);
+            $model->update($part);
+            if ($model->wasRecentlyCreated && $stock['available'] > 0) {
+                StockMovement::query()->create([
+                    'part_id' => $model->id,
+                    'type' => StockMovementType::INITIAL->value,
+                    'quantity' => $stock['available'],
+                    'balance_after' => $stock['available'],
+                    'actor' => 'seed',
+                    'note' => 'Dữ liệu mẫu'
+                ]);
+            }
         }
     }
 }

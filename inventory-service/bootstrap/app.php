@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(\App\Http\Middleware\RequestId::class);
+        $middleware->prepend(\App\Http\Middleware\ActorContext::class);
         $middleware->alias([
             'service.key' => \App\Http\Middleware\ServiceKey::class,
             'simulate' => \App\Http\Middleware\Simulate::class,

@@ -25,10 +25,13 @@
                         <span class="font-semibold">{{ number_format($part['price'] ?? 0, 0, ',', '.') }} ₫</span>
                         @if ($part['available'] === 0)
                             <span class="text-sm text-red-600 font-medium">Hết hàng</span>
+                        @elseif (!empty($part['is_low_stock']))
+                            <span class="text-sm text-amber-700 font-medium">Sắp hết · còn {{ $part['available'] }}</span>
                         @else
                             <span class="text-sm text-gray-600">Còn {{ $part['available'] }}</span>
                         @endif
                     </div>
+                    <a href="{{ route('inventory.movements', $part['id']) }}" class="mt-2 inline-flex items-center justify-center min-h-11 rounded border border-gray-300 hover:bg-gray-100 text-sm">Lịch sử xuất nhập</a>
                     @can('inventory.manage')
                         <div class="flex gap-2 pt-2">
                             <a href="{{ route('inventory.edit', $part['id']) }}" class="flex-1 inline-flex items-center justify-center min-h-11 rounded border border-gray-300 hover:bg-gray-100 text-sm">Sửa</a>

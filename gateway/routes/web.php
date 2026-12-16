@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:'.UserRole::ABILITY_CANCEL_TICKET)->whereNumber('id')->name('tickets.cancel');
 
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::get('/inventory/{id}/movements', [InventoryController::class, 'movements'])->whereNumber('id')->name('inventory.movements');
     Route::get('/inventory/{id}/image', [InventoryController::class, 'image'])->whereNumber('id')->name('inventory.image');
     Route::middleware('can:'.UserRole::ABILITY_MANAGE_INVENTORY)->group(function () {
         Route::get('/inventory/create', [InventoryController::class, 'create'])->name('inventory.create');

@@ -46,7 +46,8 @@ flowchart LR
 | Warranty | `devices` | `serial` UNIQUE, `model`, `purchase_date`, `warranty_months` |
 | Repair | `tickets` | `serial`, `customer`, `phone`, `issue`, `in_warranty`, `status`, `part_id`, `qty`, `idempotency_key` UNIQUE, `request_hash`, `failure_reason` |
 | Repair | `ticket_events` | `ticket_id`, `from_status`, `to_status`, `note` (lịch sử đổi trạng thái) |
-| Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active` |
+| Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active`, `low_stock_threshold` (tồn từ mức này trở xuống là "sắp hết") |
+| Inventory | `stock_movements` | sổ xuất nhập kho chỉ thêm dòng: `part_id`, `type` (INITIAL / ADJUST_IN / ADJUST_OUT / RESERVE / RELEASE / CONSUME), `quantity`, `balance_after`, `ref`, `actor`, `note` |
 | Inventory | `reservations` | `ref` UNIQUE, `part_id`, `qty`, `status` (RESERVED / RELEASED / CONSUMED) |
 | Gateway | `users` | tài khoản nhân viên, cột `role` (`ADMIN` / `STAFF` / `TECHNICIAN`) |
 
@@ -80,7 +81,8 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 
 | Method | Đường dẫn | Kết quả |
 |---|---|---|
-| GET | `/parts` | Danh sách linh kiện đang hoạt động: tồn kho, loại, hãng, giá, ảnh, mô tả |
+| GET | `/parts?low_stock=` | Danh sách linh kiện đang hoạt động: tồn kho, `low_stock_threshold`, `is_low_stock`, loại, hãng, giá, ảnh, mô tả; `low_stock=1` chỉ lấy linh kiện sắp hết |
+| GET | `/parts/{id}/movements` | 50 biến động kho gần nhất của linh kiện (mới nhất trước): `type`, `quantity`, `balance_after`, `ref`, `actor`, `note`, `created_at`; 404 `part_not_found` |
 | GET | `/parts/{id}` | Một linh kiện; 404 `part_not_found` (kể cả đã xoá) |
 | POST | `/parts` | Thêm; body `{name, type, available, price, brand?, description?, image?}` (JSON, hoặc multipart khi kèm file `image`: jpg/png/webp ≤ 2 MB, không nhận SVG); 201; 409 `part_exists` nếu trùng tên (gửi lại không tạo bản thứ hai); 422 `validation_failed` |
 | GET | `/parts/{id}/image` | Trả ảnh đã tải lên (phục vụ qua API có `X-Service-Key`, file không nằm trong `public/`); 404 `image_not_found` nếu chưa có ảnh |
@@ -161,6 +163,8 @@ Nếu tra cứu trả 404 thì Repair gửi lại cùng `ref` một lần (idemp
 ### 6.1 Đồng thời
 
 Trừ kho bằng một câu lệnh nguyên tử `UPDATE parts SET available = available - :qty WHERE id = :id AND available >= :qty`; số dòng bị ảnh hưởng bằng 0 nghĩa là hết hàng. Hai lệnh cùng tranh linh kiện cuối: đúng một lệnh thắng, kho không âm. `release`/`consume` khóa dòng lượt giữ (`SELECT ... FOR UPDATE`) để không cộng/dùng hai lần. Repair khóa dòng phiếu khi đổi trạng thái hoặc hủy nên hai thao tác trùng nhau phải xếp hàng.
+
+Mọi thay đổi số tồn (nhập ban đầu, điều chỉnh tay, giữ, trả, dùng) ghi thêm một dòng `stock_movements` trong cùng giao dịch với lệnh đổi kho, kèm `balance_after`, nên sổ và số tồn không thể lệch nhau; lệnh bị từ chối hay rollback thì không để lại dòng nào, và gửi lại cùng `ref` không ghi thêm. Người thao tác (`actor`) đến từ header `X-User` (email đăng nhập) do gateway gửi, Repair chuyển tiếp xuống Inventory; dịch vụ con không xác thực người dùng, chỉ ghi nhận để truy vết.
 
 ### 6.2 Yêu cầu lặp
 

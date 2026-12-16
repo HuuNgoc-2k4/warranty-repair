@@ -8,11 +8,27 @@ use Illuminate\Database\Eloquent\Collection;
 class PartRepository
 {
     /**
+     * @param bool $lowStockOnly Chỉ lấy linh kiện sắp hết (tồn <= ngưỡng cảnh báo)
      * @return Collection
      */
-    public function all(): Collection
+    public function all(bool $lowStockOnly = false): Collection
     {
-        return Part::query()->where('is_active', true)->orderBy('id')->get();
+        return Part::query()
+            ->where('is_active', true)
+            ->when($lowStockOnly, fn ($query) => $query->whereColumn('available', '<=', 'low_stock_threshold'))
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Số tồn hiện tại (đọc trong cùng giao dịch với lệnh vừa đổi kho để ghi số dư sau biến động).
+     *
+     * @param int $id
+     * @return int
+     */
+    public function availableOf(int $id): int
+    {
+        return (int) Part::query()->whereKey($id)->value('available');
     }
 
     /**

@@ -46,6 +46,15 @@ class ServiceGateway
     }
 
     /**
+     * @param int $id
+     * @return array
+     */
+    public function partMovements(int $id): array
+    {
+        return $this->call('inventory', 'GET', "/parts/{$id}/movements")['data'];
+    }
+
+    /**
      * @param array $data
      * @param UploadedFile|null $image
      * @return array
@@ -208,7 +217,7 @@ class ServiceGateway
 
         try {
             $request = Http::baseUrl((string) config("services.{$service}_url"))
-                ->withHeaders(['X-Service-Key' => (string) config('services.service_key')] + array_filter(['X-Request-Id' => Context::get('request_id')]) + $headers)
+                ->withHeaders(['X-Service-Key' => (string) config('services.service_key')] + array_filter(['X-Request-Id' => Context::get('request_id'), 'X-User' => auth()->user()?->email]) + $headers)
                 ->acceptJson()
                 ->timeout(self::TIMEOUT_SECONDS)
                 ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS);

@@ -60,6 +60,10 @@
             @endif
         </div>
         <div>
+            <label for="low_stock_threshold" class="{{ $label }}">Cảnh báo sắp hết khi tồn từ mức này trở xuống</label>
+            <input id="low_stock_threshold" name="low_stock_threshold" type="number" inputmode="numeric" min="0" step="1" value="{{ old('low_stock_threshold', $part['low_stock_threshold'] ?? 5) }}" class="{{ $input }}">
+        </div>
+        <div>
             <label for="description" class="{{ $label }}">Mô tả</label>
             <input id="description" name="description" maxlength="255" value="{{ old('description', $part['description'] ?? '') }}" class="{{ $input }}">
         </div>

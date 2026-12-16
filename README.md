@@ -34,6 +34,7 @@ Nguyên tắc chính:
 - Vòng đời phiếu: `RECEIVED → REPAIRING → DONE → RETURNED`; hủy phiếu (chỉ khi mới tiếp nhận) trả linh kiện về kho.
 - Chống gửi trùng, xử lý timeout/trạng thái chưa rõ, đối soát phiếu `PENDING`.
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
+- Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào) và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện.
 - Phân quyền theo vai trò ở Gateway (xem bảng dưới).
 
 ## Phân quyền
@@ -113,7 +114,7 @@ Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVIC
 | Dịch vụ | Endpoint chính |
 |---|---|
 | Warranty `:8001` | `GET /devices`, `GET /warranty/{serial}` |
-| Inventory `:8003` | `GET /parts`, `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
+| Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
 | Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
 
 Ví dụ tạo phiếu:

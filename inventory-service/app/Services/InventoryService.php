@@ -3,14 +3,17 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Enums\StockMovementType;
 use App\Exceptions\BusinessException;
 use App\Models\Part;
 use App\Models\Reservation;
 use App\Repositories\PartRepository;
 use App\Repositories\ReservationRepository;
+use App\Repositories\StockMovementRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,21 +32,41 @@ class InventoryService
     protected const IMAGE_CACHE_SECONDS = 86400;
 
     /**
+     * Số dòng lịch sử xuất nhập kho trả về cho một linh kiện.
+     */
+    public const MOVEMENT_LIMIT = 50;
+
+    /**
      * @param PartRepository $parts
      * @param ReservationRepository $reservations
+     * @param StockMovementRepository $movements
      */
     public function __construct(
         protected PartRepository $parts,
-        protected ReservationRepository $reservations
+        protected ReservationRepository $reservations,
+        protected StockMovementRepository $movements
     ) {
     }
 
     /**
+     * @param bool $lowStockOnly
      * @return Collection
      */
-    public function listParts(): Collection
+    public function listParts(bool $lowStockOnly = false): Collection
     {
-        return $this->parts->all();
+        return $this->parts->all($lowStockOnly);
+    }
+
+    /**
+     * Lịch sử xuất nhập kho của một linh kiện, mới nhất trước.
+     *
+     * @param int $id
+     * @return Collection
+     * @throws BusinessException
+     */
+    public function listMovements(int $id): Collection
+    {
+        return $this->movements->latestForPart($this->findPart($id)->id, self::MOVEMENT_LIMIT);
     }
 
     /**
@@ -74,7 +97,14 @@ class InventoryService
         $path = $image ? $this->storeImage($image) : null;
 
         try {
-            return $this->parts->create($data + ['image' => $path]);
+            return DB::transaction(function () use ($data, $path) {
+                $part = $this->parts->create($data + ['image' => $path]);
+                if ((int) $part->available > 0) {
+                    $this->recordMovement($part->id, StockMovementType::INITIAL, (int) $part->available, null, 'Khởi tạo linh kiện');
+                }
+
+                return $part;
+            });
         } catch (UniqueConstraintViolationException) {
             $this->deleteImage($path);
             throw $this->duplicateName();
@@ -114,8 +144,12 @@ class InventoryService
                 $part->update($data);
                 if ($delta > 0) {
                     $this->parts->increment($part->id, $delta);
-                } elseif ($delta < 0 && !$this->parts->decrementIfAvailable($part->id, -$delta)) {
-                    throw new BusinessException('Không thể giảm quá số lượng còn trong kho.', 'out_of_stock', 409);
+                    $this->recordMovement($part->id, StockMovementType::ADJUST_IN, $delta, null, 'Điều chỉnh thủ công');
+                } elseif ($delta < 0) {
+                    if (!$this->parts->decrementIfAvailable($part->id, -$delta)) {
+                        throw new BusinessException('Không thể giảm quá số lượng còn trong kho.', 'out_of_stock', 409);
+                    }
+                    $this->recordMovement($part->id, StockMovementType::ADJUST_OUT, -$delta, null, 'Điều chỉnh thủ công');
                 }
 
                 return $part->refresh();
@@ -192,6 +226,29 @@ class InventoryService
     }
 
     /**
+     * Ghi một dòng vào sổ xuất nhập kho; gọi trong cùng giao dịch với lệnh đổi kho để sổ và số tồn không lệch nhau.
+     *
+     * @param int $partId
+     * @param StockMovementType $type
+     * @param int $quantity
+     * @param string|null $ref
+     * @param string|null $note
+     * @return void
+     */
+    protected function recordMovement(int $partId, StockMovementType $type, int $quantity, ?string $ref = null, ?string $note = null): void
+    {
+        $this->movements->create([
+            'part_id' => $partId,
+            'type' => $type->value,
+            'quantity' => $quantity,
+            'balance_after' => $this->parts->availableOf($partId),
+            'ref' => $ref,
+            'actor' => Context::get('actor'),
+            'note' => $note
+        ]);
+    }
+
+    /**
      * @return BusinessException
      */
     protected function duplicateName(): BusinessException
@@ -223,6 +280,8 @@ class InventoryService
                 if (!$this->parts->decrementIfAvailable($partId, $qty)) {
                     throw new BusinessException('Không đủ linh kiện trong kho.', 'out_of_stock', 409);
                 }
+
+                $this->recordMovement($partId, StockMovementType::RESERVE, $qty, $ref);
 
                 return $this->reservations->create([
                     'ref' => $ref,
@@ -259,6 +318,7 @@ class InventoryService
             }
 
             $this->parts->increment($reservation->part_id, $reservation->qty);
+            $this->recordMovement($reservation->part_id, StockMovementType::RELEASE, $reservation->qty, $ref);
             $reservation->update(['status' => ReservationStatus::RELEASED->value]);
 
             return $reservation;
@@ -286,6 +346,7 @@ class InventoryService
                 throw new BusinessException('Linh kiện đã được trả lại kho, không thể sử dụng.', 'already_released', 409);
             }
 
+            $this->recordMovement($reservation->part_id, StockMovementType::CONSUME, $reservation->qty, $ref);
             $reservation->update(['status' => ReservationStatus::CONSUMED->value]);
 
             return $reservation;

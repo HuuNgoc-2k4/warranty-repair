@@ -42,6 +42,20 @@ class ResilienceTest extends TestCase
     }
 
     /**
+     * Người thao tác (X-User) được chuyển tiếp sang Inventory để ghi sổ kho; giá trị bẩn bị bỏ.
+     */
+    public function test_actor_is_forwarded_to_inventory(): void
+    {
+        $this->fakeServices();
+
+        $this->createTicket('key-actor', [], ['X-User' => 'staff@gmail.com'])->assertCreated();
+        $this->createTicket('key-bad', [], ['X-User' => "evil\nname"])->assertCreated();
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'inventory.test') && $request->hasHeader('X-User', 'staff@gmail.com'));
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'inventory.test') && $request->hasHeader('X-User', "evil\nname"));
+    }
+
+    /**
      * Warranty lỗi liên tiếp đủ ngưỡng thì mạch mở: lần sau báo 503 ngay mà không gọi mạng.
      */
     public function test_circuit_opens_after_consecutive_failures(): void
