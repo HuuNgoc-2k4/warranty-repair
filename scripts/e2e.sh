@@ -111,4 +111,12 @@ check "nhân viên tiếp nhận không đổi trạng thái (403)" "$(code_with
 check "quản trị viên tạo phiếu được (200)" "$(code_with "$ADMIN_JAR" "$GATEWAY/tickets/create")" 200
 check "quản trị viên đối soát được" "$(code_with "$ADMIN_JAR" -d "_token=$(csrf_of "$ADMIN_JAR" /tickets)" "$GATEWAY/tickets/reconcile")" 302
 
+echo "13. Thông báo bất đồng bộ: outbox của Repair → notification-service (Telegram, không cấu hình bot thì trạng thái SKIPPED)"
+relay_outbox
+call GET "$NOTIFICATION/notifications?ticket_id=$T1"; check "200" "$CODE" 200
+check "phiếu T1 có 4 thông báo (RECEIVED, REPAIRING, DONE, RETURNED)" "$(python3 -c 'import json,sys;print(len(json.loads(sys.argv[1])["data"]))' "$BODY")" 4
+relay_outbox
+call GET "$NOTIFICATION/notifications?ticket_id=$T1"; check "relay lại không sinh thông báo trùng" "$(python3 -c 'import json,sys;print(len(json.loads(sys.argv[1])["data"]))' "$BODY")" 4
+call GET "$NOTIFICATION/notifications" "" "X-Service-Key: sai"; check "sai key 401" "$CODE" 401
+
 finish

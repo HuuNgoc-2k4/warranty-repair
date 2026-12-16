@@ -1,6 +1,6 @@
 # Hệ thống tiếp nhận bảo hành và sửa chữa thiết bị
 
-Đồ án môn học: hệ thống kiến trúc vi dịch vụ gồm 4 app Laravel (PHP 8.4, MySQL), mỗi app là một tiến trình riêng với schema MySQL riêng, giao tiếp với nhau qua REST/JSON. Báo cáo đầy đủ (kiến trúc, dữ liệu, sơ đồ tuần tự, xử lý lỗi, kết quả kiểm thử) nằm ở [docs/report.md](docs/report.md).
+Đồ án môn học: hệ thống kiến trúc vi dịch vụ gồm 5 app Laravel (PHP 8.4, MySQL), mỗi app là một tiến trình riêng với schema MySQL riêng, giao tiếp với nhau qua REST/JSON. Báo cáo đầy đủ (kiến trúc, dữ liệu, sơ đồ tuần tự, xử lý lỗi, kết quả kiểm thử) nằm ở [docs/report.md](docs/report.md).
 
 ## Kiến trúc
 
@@ -8,7 +8,9 @@
 Trình duyệt ──► gateway :8000 ──┬──► warranty-service :8001   (wr_warranty)
  (session login, Blade UI)      ├──► repair-service   :8002   (wr_repair) ──► warranty-service
                                 │                                          └─► inventory-service
-                                └──► inventory-service :8003  (wr_inventory)
+                                ├──► inventory-service :8003  (wr_inventory)
+                                └──► notification-service :8004 (wr_notification) ──► Telegram bot
+ repair-service ─ outbox (bảng outbox_events) ─ tiến trình relay ─► notification-service
 ```
 
 | App | Cổng | Vai trò | Schema |
@@ -17,6 +19,7 @@ Trình duyệt ──► gateway :8000 ──┬──► warranty-service :8001
 | `warranty-service` | 8001 | Tra cứu hạn bảo hành theo serial | `wr_warranty` |
 | `repair-service` | 8002 | Phiếu tiếp nhận, vòng đời trạng thái, hủy, điều phối saga | `wr_repair` |
 | `inventory-service` | 8003 | Tồn kho, giữ/trả/dùng linh kiện, mô phỏng lỗi | `wr_inventory` |
+| `notification-service` | 8004 | Nhận sự kiện đổi trạng thái phiếu, gửi tin qua bot Telegram, lưu lịch sử | `wr_notification` |
 
 Nguyên tắc chính:
 
@@ -35,6 +38,7 @@ Nguyên tắc chính:
 - Chống gửi trùng, xử lý timeout/trạng thái chưa rõ, đối soát phiếu `PENDING`.
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
 - Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào) và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện.
+- Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch; tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
 - Dashboard tổng quan: số phiếu theo trạng thái, trong/ngoài bảo hành, linh kiện sắp hết và dùng nhiều nhất, ghép từ cả ba dịch vụ (một dịch vụ lỗi chỉ ẩn ô của nó).
 - Phân quyền theo vai trò ở Gateway (xem bảng dưới).
 
@@ -63,7 +67,9 @@ docker compose up --build
 
 Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
 
-Công khai ra Internet bằng Cloudflare Tunnel: chỉ trỏ tunnel vào cổng 8000 (gateway), không mở 8001–8003.
+Thông báo Telegram: tạo bot qua BotFather, đặt `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `.env` ở thư mục gốc (Docker) hoặc trong `notification-service/.env` (máy cá nhân). Để trống thì dịch vụ vẫn chạy, chỉ lưu thông báo với trạng thái `SKIPPED`. Container `repair-relay` chạy tiến trình gửi outbox; Docker đã có sẵn schema `wr_notification` chỉ khi volume MySQL được tạo mới, nếu không hãy tạo thủ công (xem `docker/mysql/init.sql`).
+
+Công khai ra Internet bằng Cloudflare Tunnel: chỉ trỏ tunnel vào cổng 8000 (gateway), không mở 8001–8004.
 
 ```bash
 cloudflared tunnel --url http://localhost:8000
@@ -73,8 +79,8 @@ cloudflared tunnel --url http://localhost:8000
 
 Cần PHP 8.4, Composer, MySQL 8.
 
-1. Tạo 4 schema và user theo [docker/mysql/init.sql](docker/mysql/init.sql) (user `wr` / mật khẩu `wr_dev`).
-2. Với từng app (`gateway`, `warranty-service`, `repair-service`, `inventory-service`):
+1. Tạo 5 schema và user theo [docker/mysql/init.sql](docker/mysql/init.sql) (user `wr` / mật khẩu `wr_dev`).
+2. Với từng app (`gateway`, `warranty-service`, `repair-service`, `inventory-service`, `notification-service`):
 
    ```bash
    cd inventory-service
@@ -92,7 +98,7 @@ Cần PHP 8.4, Composer, MySQL 8.
 4. Bật mô phỏng lỗi ở Inventory: đặt `APP_SIMULATE=true` trong `inventory-service/.env`.
 
    Ảnh linh kiện do người dùng tải lên nằm ở `inventory-service/storage/app/private/parts` (đổi nơi lưu bằng `PART_IMAGES_DISK` trong `inventory-service/.env`).
-5. Chạy cả 4 tiến trình từ thư mục gốc:
+5. Chạy cả 5 dịch vụ và tiến trình relay outbox từ thư mục gốc:
 
    ```bash
    ./run-all.sh
@@ -116,6 +122,7 @@ Mỗi dịch vụ con yêu cầu `X-Service-Key: wr-dev-key` (giá trị `SERVIC
 |---|---|
 | Warranty `:8001` | `GET /devices`, `GET /warranty/{serial}` |
 | Inventory `:8003` | `GET /parts` (`?low_stock=1`), `POST /parts`, `GET /parts/{id}`, `GET /parts/{id}/movements`, `GET /parts/{id}/image`, `PUT /parts/{id}`, `DELETE /parts/{id}`, `POST /reservations`, `GET /reservations/{ref}`, `POST /reservations/{ref}/release`, `POST /reservations/{ref}/consume` |
+| Notification `:8004` | `POST /notifications` (idempotent theo `event_id`), `GET /notifications?ticket_id=` |
 | Repair `:8002` | `POST /tickets` (header `Idempotency-Key`), `GET /stats`, `GET /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/status`, `POST /tickets/{id}/cancel`, `POST /tickets/reconcile` |
 
 Ví dụ tạo phiếu:
@@ -155,17 +162,17 @@ cd repair-service && php artisan test --compact
 Kịch bản chạy trên hệ thống thật (cần hệ thống đang chạy và Inventory bật `APP_SIMULATE=true`). Hai script này xóa sạch dữ liệu Repair và Inventory (`migrate:fresh`); thêm `DOCKER=1` nếu hệ thống chạy bằng Docker:
 
 ```bash
-./scripts/e2e.sh          # 12 nhóm tình huống, gồm mô phỏng lỗi, đăng nhập và phân quyền qua gateway
+./scripts/e2e.sh          # 13 nhóm tình huống, gồm mô phỏng lỗi, đăng nhập, phân quyền qua gateway và thông báo outbox
 ./scripts/concurrency.sh  # 10 yêu cầu song song tranh linh kiện cuối
 ```
 
 ## Cấu trúc thư mục
 
 ```
-gateway/  warranty-service/  repair-service/  inventory-service/   # 4 app Laravel
+gateway/  warranty-service/  repair-service/  inventory-service/  notification-service/   # 5 app Laravel
 docker/                  # Dockerfile php-fpm, cấu hình nginx, entrypoint, init.sql của MySQL
 docker-compose.yml       # chạy toàn bộ hệ thống
-run-all.sh               # chạy 4 app trên máy cá nhân
+run-all.sh               # chạy 5 app và relay outbox trên máy cá nhân
 scripts/                 # kịch bản e2e và đồng thời
 postman/                 # bộ request API
 docs/                    # báo cáo, sơ đồ

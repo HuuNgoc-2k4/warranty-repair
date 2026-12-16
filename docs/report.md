@@ -26,16 +26,20 @@ flowchart LR
   G -->|X-Service-Key| R[repair-service :8002<br/>phiếu, saga]
   G --> W[warranty-service :8001]
   G --> I[inventory-service :8003]
+  G --> N[notification-service :8004<br/>thông báo Telegram]
   R --> W
   R --> I
+  R -.->|outbox + relay| N
   G --- DG[(wr_gateway)]
   R --- DR[(wr_repair)]
   W --- DW[(wr_warranty)]
   I --- DI[(wr_inventory)]
+  N --- DN[(wr_notification)]
 ```
 
 - Gateway không chứa nghiệp vụ: xác thực nhân viên, gọi dịch vụ và hiển thị.
 - Repair là bộ điều phối (saga) của luồng tạo phiếu và hủy phiếu.
+- Notification nhận sự kiện bất đồng bộ từ Repair (mục 6.6) và gửi tin qua bot Telegram.
 - Mỗi dịch vụ theo luồng Controller → Validator → Service → Repository → Model.
 - Công nghệ: Laravel 13, PHP 8.4, MySQL 8; chạy bằng `./run-all.sh` hoặc `docker compose up --build`.
 
@@ -49,6 +53,8 @@ flowchart LR
 | Inventory | `parts` | `name`, `available`, `type` (enum `PartType`), `brand`, `price` (VND), `image` (đường dẫn file trên disk `part_images` của Inventory; trống thì gateway dùng ảnh mẫu theo loại), `description`, `is_active`, `low_stock_threshold` (tồn từ mức này trở xuống là "sắp hết") |
 | Inventory | `stock_movements` | sổ xuất nhập kho chỉ thêm dòng: `part_id`, `type` (INITIAL / ADJUST_IN / ADJUST_OUT / RESERVE / RELEASE / CONSUME), `quantity`, `balance_after`, `ref`, `actor`, `note` |
 | Inventory | `reservations` | `ref` UNIQUE, `part_id`, `qty`, `status` (RESERVED / RELEASED / CONSUMED) |
+| Repair | `outbox_events` | hộp thư đi: `event_id` UNIQUE, `type`, `payload` (JSON), `status` (PENDING / SENT / DEAD), `attempts`, `last_error` |
+| Notification | `notifications` | `event_id` UNIQUE, `type`, `ticket_id`, `to_status`, `channel`, `message`, `status` (PENDING / SENT / SKIPPED / FAILED), `error`, `sent_at` |
 | Gateway | `users` | tài khoản nhân viên, cột `role` (`ADMIN` / `STAFF` / `TECHNICIAN`) |
 
 Vòng đời phiếu:
@@ -92,6 +98,13 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 | GET | `/reservations/{ref}` | Tra lượt giữ; 404 `reservation_not_found` |
 | POST | `/reservations/{ref}/release` | Trả kho, idempotent; 409 `already_consumed` |
 | POST | `/reservations/{ref}/consume` | Đánh dấu đã dùng, idempotent; 409 `already_released` |
+
+### Notification (8004)
+
+| Method | Đường dẫn | Kết quả |
+|---|---|---|
+| POST | `/notifications` | Body `{event_id, type, ticket_id, serial, customer, to_status}`; idempotent theo `event_id`: 201 xử lý lần đầu, 200 nhận lại sự kiện đã gửi (không gửi tin thứ hai); trạng thái `SENT`, hoặc `SKIPPED` khi chưa cấu hình bot; 422 `validation_failed`; 503 `delivery_failed` khi Telegram lỗi (bản ghi `FAILED`, gửi lại cùng `event_id` sẽ thử lại) |
+| GET | `/notifications?ticket_id=` | 50 thông báo gần nhất (mới nhất trước), lọc theo phiếu nếu có |
 
 ### Repair (8002)
 
@@ -206,13 +219,23 @@ Gateway là nơi duy nhất biết người dùng; quyền được kiểm bằn
 
 Ảnh linh kiện: byte nằm trên disk `part_images` của Inventory (`PART_IMAGES_DISK`, mặc định `local` = `storage/app/private`; đổi `s3` khi chạy nhiều instance), tên file ngẫu nhiên, DB chỉ giữ đường dẫn. Gateway không lưu file: nhận form, chuyển sang Inventory dạng multipart, rồi phục vụ ảnh qua route `GET /inventory/{id}/image` (cần đăng nhập, URL có `?v=tên-file` để cache an toàn). Linh kiện chưa có ảnh dùng ảnh SVG mẫu theo loại ở `gateway/public/images/parts`.
 
-### 6.6 Dashboard (ghép dữ liệu ở gateway)
+### 6.6 Thông báo bất đồng bộ (outbox)
+
+Tạo `notification-service` thứ 5 để tách việc báo tin khỏi luồng xử lý phiếu: gửi tin chậm hoặc lỗi không được làm chậm hay làm hỏng thao tác của nhân viên.
+
+- Outbox: mỗi lần phiếu đổi trạng thái (trừ `PENDING` nội bộ), Repair ghi một dòng `outbox_events` trong cùng giao dịch với việc đổi trạng thái và ghi lịch sử (`applyTransition`). Phiếu đã đổi thì chắc chắn có sự kiện; giao dịch rollback thì sự kiện cũng mất. Repair không bao giờ gọi Notification trong request của người dùng.
+- Relay: lệnh `php artisan outbox:relay` chạy nền (trong `run-all.sh`, và container `repair-relay` ở Docker) lấy sự kiện `PENDING` theo thứ tự `id` rồi gọi `POST /notifications` với `event_id`. Dịch vụ nhận lỗi hoặc không trả lời thì dừng lượt đó (giữ thứ tự thông báo của một phiếu), thử lại sau vài giây, kèm ngắt mạch. Bị từ chối vì dữ liệu sai (4xx) thì đánh dấu `DEAD` để không kẹt hàng đợi.
+- Giao ít nhất một lần và khử trùng: relay có thể gửi lại một sự kiện (mất phản hồi, chạy hai lần), nên Notification coi `event_id` là khóa idempotent (UNIQUE): sự kiện đã `SENT`/`SKIPPED` chỉ trả bản ghi cũ. Giới hạn còn lại: nếu Telegram đã nhận tin mà phản hồi bị mất thì lần gửi lại có thể làm tin hiện hai lần (Telegram không có khóa idempotent).
+- Telegram: `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` đọc từ `.env`, chưa đặt thì trạng thái `SKIPPED` (chạy được khi dev). Tin gửi dạng văn bản thuần, không `parse_mode`; token không được ghi vào log hay phản hồi lỗi.
+- Gateway hiển thị mục "Thông báo đã gửi" ở trang phiếu; dịch vụ thông báo lỗi chỉ ẩn mục này.
+
+### 6.7 Dashboard (ghép dữ liệu ở gateway)
 
 Trang `/dashboard` (trang đích sau khi đăng nhập) là API composition: gateway gọi `GET /stats` của Repair, `GET /devices` của Warranty và `GET /parts` của Inventory, rồi ghép lại, ví dụ lấy tên linh kiện từ Inventory cho `top_parts` của Repair vì Repair chỉ biết `part_id`. Ba nguồn được gọi độc lập, nguồn nào lỗi thì chỉ các ô dùng nguồn đó hiện "Không lấy được dữ liệu", trang vẫn hiện. Không dịch vụ nào query chéo schema của dịch vụ khác.
 
-### 6.7 Truy vết và ngắt mạch
+### 6.8 Truy vết và ngắt mạch
 
-- `X-Request-Id`: middleware `RequestId` ở cả 4 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
+- `X-Request-Id`: middleware `RequestId` ở cả 5 app nhận mã hợp lệ từ phía gọi (8–64 ký tự `A-Za-z0-9._-`) hoặc tự sinh UUID, đưa vào `Context` (nên tự có trong mọi dòng log dạng `{"request_id": ...}`), trả lại ở header phản hồi, và `ServiceGateway`/`ServiceClient` chuyển tiếp sang dịch vụ tiếp theo. Một thao tác trên giao diện vì vậy tìm được ở log của cả gateway, repair, warranty và inventory bằng cùng một mã.
 - Ngắt mạch (`App\Support\CircuitBreaker`, ở Gateway và Repair): đếm lỗi liên tiếp theo từng dịch vụ trong Cache (mất kết nối, timeout, 5xx; 4xx nghiệp vụ không tính). Đủ 5 lần trong 60 giây thì mở mạch 20 giây: gọi ngay bị từ chối mà không chờ timeout. Hết 20 giây là "nửa mở": một lần lỗi nữa mở lại ngay, một lần thành công đóng hẳn.
 - Với Repair, mạch mở được coi như "chưa rõ kết quả" giống timeout: saga không tự kết luận thất bại, phiếu `PENDING` chờ đối soát. Ở Gateway, mạch mở trả `service_unavailable` kèm thông báo "đang tạm ngưng", trang vẫn hiện như khi dịch vụ chết.
 
@@ -226,7 +249,7 @@ Lệnh chạy và cách tái hiện nằm ở `README.md`. Kết quả của l�
 | PHPUnit `inventory-service` | giữ/trả/dùng, idempotent theo ref, hết hàng, simulate fail | 13 test đạt |
 | PHPUnit `repair-service` | tạo phiếu, idempotency, timeout trước/sau khi ghi, lỗi liên tục, PENDING, đối soát, vòng đời, hủy | 33 test đạt |
 | PHPUnit `gateway` | chặn khách chưa đăng nhập, đăng nhập, form, chuyển `Idempotency-Key`/`X-Simulate`, xử lý lỗi dịch vụ, phân quyền theo vai trò | 25 test đạt |
-| `scripts/e2e.sh` (curl, dịch vụ thật, MySQL) | 12 nhóm tình huống gồm simulate `fail`/`slow`/`commit-then-timeout`, đăng nhập và phân quyền qua gateway | tất cả đạt, trên máy và trong Docker |
+| `scripts/e2e.sh` (curl, dịch vụ thật, MySQL) | 13 nhóm tình huống gồm simulate `fail`/`slow`/`commit-then-timeout`, đăng nhập, phân quyền qua gateway và thông báo outbox | tất cả đạt, trên máy và trong Docker |
 | `scripts/concurrency.sh` | 10 yêu cầu song song vào linh kiện còn 1; cùng `ref`; cùng `Idempotency-Key` | đúng 1 thành công, kho = 0, một phiếu |
 | `postman/*.json` | 37 request có script kiểm tra; chạy bằng Collection Runner | chưa chạy thử trong Postman |
 

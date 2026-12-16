@@ -104,6 +104,17 @@ class ServiceGateway
     }
 
     /**
+     * Thông báo đã gửi cho một phiếu (mới nhất trước).
+     *
+     * @param int $ticketId
+     * @return array
+     */
+    public function notifications(int $ticketId): array
+    {
+        return $this->call('notification', 'GET', '/notifications', ['ticket_id' => $ticketId])['data'];
+    }
+
+    /**
      * @return array
      */
     public function stats(): array

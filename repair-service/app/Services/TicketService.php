@@ -38,11 +38,13 @@ class TicketService
      * @param TicketRepository $tickets
      * @param WarrantyClient $warranty
      * @param InventoryClient $inventory
+     * @param OutboxService $outbox
      */
     public function __construct(
         protected TicketRepository $tickets,
         protected WarrantyClient $warranty,
-        protected InventoryClient $inventory
+        protected InventoryClient $inventory,
+        protected OutboxService $outbox
     ) {
     }
 
@@ -401,12 +403,30 @@ class TicketService
      */
     protected function move(Ticket $ticket, string $to, ?string $note = null): Ticket
     {
-        $from = $ticket->status;
-        if ($this->tickets->transition($ticket, $from, $to)) {
-            $this->tickets->addEvent($ticket, $from, $to, $note);
-        }
+        $this->applyTransition($ticket, $ticket->status, $to, $note);
 
         return $ticket->refresh();
+    }
+
+    /**
+     * Đổi trạng thái có điều kiện, ghi lịch sử và đưa sự kiện vào outbox trong một giao dịch;
+     * nếu luồng khác đã đổi trước (transition trả false) thì không ghi gì để khỏi trùng lịch sử/thông báo.
+     *
+     * @param Ticket $ticket
+     * @param string $from
+     * @param string $to
+     * @param string|null $note
+     * @param string|null $failureReason
+     * @return void
+     */
+    protected function applyTransition(Ticket $ticket, string $from, string $to, ?string $note, ?string $failureReason = null): void
+    {
+        DB::transaction(function () use ($ticket, $from, $to, $note, $failureReason) {
+            if ($this->tickets->transition($ticket, $from, $to, $failureReason)) {
+                $this->tickets->addEvent($ticket, $from, $to, $note);
+                $this->outbox->enqueueStatusChange($ticket, $to);
+            }
+        });
     }
 
     /**
@@ -415,9 +435,7 @@ class TicketService
      */
     protected function received(Ticket $ticket): Ticket
     {
-        if ($this->tickets->transition($ticket, TicketStatus::PENDING->value, TicketStatus::RECEIVED->value)) {
-            $this->tickets->addEvent($ticket, TicketStatus::PENDING->value, TicketStatus::RECEIVED->value, 'Đã giữ linh kiện');
-        }
+        $this->applyTransition($ticket, TicketStatus::PENDING->value, TicketStatus::RECEIVED->value, 'Đã giữ linh kiện');
 
         return $ticket->refresh();
     }
@@ -430,9 +448,7 @@ class TicketService
      */
     protected function failed(Ticket $ticket, string $reason, string $note): Ticket
     {
-        if ($this->tickets->transition($ticket, TicketStatus::PENDING->value, TicketStatus::FAILED->value, $reason)) {
-            $this->tickets->addEvent($ticket, TicketStatus::PENDING->value, TicketStatus::FAILED->value, $note);
-        }
+        $this->applyTransition($ticket, TicketStatus::PENDING->value, TicketStatus::FAILED->value, $note, $reason);
 
         return $ticket->refresh();
     }

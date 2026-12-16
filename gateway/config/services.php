@@ -22,6 +22,8 @@ return [
 
     'inventory_url' => env('INVENTORY_URL'),
 
+    'notification_url' => env('NOTIFICATION_URL'),
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

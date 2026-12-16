@@ -165,9 +165,12 @@ class GatewayTest extends TestCase
     public function test_show_ticket_actions_depend_on_status(): void
     {
         $status = 'RECEIVED';
-        Http::fake(['repair.test/*' => function () use (&$status) {
-            return Http::response(['data' => $this->ticketData(['status' => $status])]);
-        }]);
+        Http::fake([
+            'repair.test/*' => function () use (&$status) {
+                return Http::response(['data' => $this->ticketData(['status' => $status])]);
+            },
+            'notification.test/*' => Http::response(['data' => []])
+        ]);
         $this->actingAs($this->makeUser('ADMIN'));
 
         $this->get('/tickets/7')->assertOk()->assertSee('Bắt đầu sửa')->assertSee('Hủy phiếu');

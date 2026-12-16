@@ -5,6 +5,7 @@ KEY="${SERVICE_KEY:-wr-dev-key}"
 WARRANTY="${WARRANTY_URL:-http://127.0.0.1:8001}"
 REPAIR="${REPAIR_URL:-http://127.0.0.1:8002}"
 INVENTORY="${INVENTORY_URL:-http://127.0.0.1:8003}"
+NOTIFICATION="${NOTIFICATION_URL:-http://127.0.0.1:8004}"
 FAILS=0
 BODY=""
 CODE=""
@@ -43,17 +44,28 @@ check() {
   if [ "$2" == "$3" ]; then echo "  PASS  $1"; else echo "  FAIL  $1 (được '$2', cần '$3')"; FAILS=$((FAILS+1)); fi
 }
 
-# Xóa dữ liệu của Repair và Inventory (phiếu và lượt giữ phải đi cùng nhau vì ref = T{id}).
+# Xóa dữ liệu của Repair, Inventory và Notification (phiếu, lượt giữ và thông báo phải đi cùng nhau vì ref = T{id}, ticket_id).
 # DOCKER=1: chạy lệnh trong container thay vì trên máy.
 reset_data() {
   [ -n "${SKIP_RESET:-}" ] && return
   if [ -n "${DOCKER:-}" ]; then
     (cd "$ROOT" && docker compose exec -T inventory-app php artisan migrate:fresh --seed --force >/dev/null \
-      && docker compose exec -T repair-app php artisan migrate:fresh --force >/dev/null)
+      && docker compose exec -T repair-app php artisan migrate:fresh --force >/dev/null \
+      && docker compose exec -T notification-app php artisan migrate:fresh --force >/dev/null)
     return
   fi
   (cd "$ROOT/inventory-service" && php artisan migrate:fresh --seed --force >/dev/null)
   (cd "$ROOT/repair-service" && php artisan migrate:fresh --force >/dev/null)
+  (cd "$ROOT/notification-service" && php artisan migrate:fresh --force >/dev/null)
+}
+
+# relay_outbox: gửi ngay các sự kiện đang chờ trong outbox (tiến trình relay nền cũng chạy, gửi trùng vô hại vì bên nhận khử trùng theo event_id)
+relay_outbox() {
+  if [ -n "${DOCKER:-}" ]; then
+    (cd "$ROOT" && docker compose exec -T repair-app php artisan outbox:relay --once >/dev/null)
+  else
+    (cd "$ROOT/repair-service" && php artisan outbox:relay --once >/dev/null)
+  fi
 }
 
 # new_ticket KEY SERIAL PART [header...]: tạo phiếu qua Repair

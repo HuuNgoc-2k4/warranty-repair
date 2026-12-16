@@ -1,5 +1,5 @@
 # Chạy: docker compose up --build   (gateway http://localhost:8000)
-# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở cổng 8000-8003.
+# Mô hình giống các dự án nginx + php-fpm: mỗi app một container php-fpm (*-app), một nginx chung (web) mở cổng 8000-8004 (8004: notification-service).
 # Các dịch vụ gọi nhau qua nginx nhờ alias mạng (warranty-service, repair-service, inventory-service).
 # Biến trong environment ghi đè .env của từng app, nên .env local (127.0.0.1) không ảnh hưởng container.
 # Dùng chung một image PHP; mã nguồn mỗi app được mount vào /app.
@@ -38,7 +38,7 @@ services:
 
   web:
     image: nginx:alpine
-    ports: ["${GATEWAY_PORT:-8000}:8000", "8001:8001", "8002:8002", "8003:8003"]
+    ports: ["${GATEWAY_PORT:-8000}:8000", "8001:8001", "8002:8002", "8003:8003", "8004:8004"]
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./docker/nginx/snippet.conf:/etc/nginx/snippet.conf:ro
@@ -46,10 +46,11 @@ services:
       - ./warranty-service:/srv/warranty-service:ro
       - ./repair-service:/srv/repair-service:ro
       - ./inventory-service:/srv/inventory-service:ro
+      - ./notification-service:/srv/notification-service:ro
     networks:
       default:
-        aliases: [warranty-service, repair-service, inventory-service]
-    depends_on: [gateway-app, warranty-app, repair-app, inventory-app]
+        aliases: [warranty-service, repair-service, inventory-service, notification-service]
+    depends_on: [gateway-app, warranty-app, repair-app, inventory-app, notification-app]
 
   gateway-app:
     <<: *php
@@ -61,6 +62,7 @@ services:
       WARRANTY_URL: http://warranty-service:8001
       REPAIR_URL: http://repair-service:8002
       INVENTORY_URL: http://inventory-service:8003
+      NOTIFICATION_URL: http://notification-service:8004
 
   warranty-app:
     <<: *php
@@ -78,6 +80,23 @@ services:
       DB_DATABASE: wr_repair
       WARRANTY_URL: http://warranty-service:8001
       INVENTORY_URL: http://inventory-service:8003
+      NOTIFICATION_URL: http://notification-service:8004
+
+  # Tiến trình nền gửi outbox của Repair sang notification-service (chạy liên tục, tự thử lại khi dịch vụ nhận lỗi).
+  repair-relay:
+    <<: *php
+    volumes: ["./repair-service:/app"]
+    entrypoint: ["php", "artisan", "outbox:relay"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      repair-app:
+        condition: service_started
+    environment:
+      <<: *env
+      DB_DATABASE: wr_repair
+      NOTIFICATION_URL: http://notification-service:8004
 
   inventory-app:
     <<: *php
@@ -87,6 +106,16 @@ services:
       DB_DATABASE: wr_inventory
       APP_SIMULATE: "true"
       SEED: "1"
+
+  # Gửi thông báo qua bot Telegram: đặt TELEGRAM_BOT_TOKEN và TELEGRAM_CHAT_ID trong .env ở thư mục gốc (để trống thì chỉ lưu bản ghi).
+  notification-app:
+    <<: *php
+    volumes: ["./notification-service:/app"]
+    environment:
+      <<: *env
+      DB_DATABASE: wr_notification
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
 
 volumes:
   mysql-data:

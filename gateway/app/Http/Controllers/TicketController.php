@@ -121,7 +121,14 @@ class TicketController extends Controller
             return redirect()->route('tickets.index')->with('error', $e->getMessage());
         }
 
-        return view('tickets.show', ['ticket' => $ticket]);
+        // Thông báo là thông tin phụ: dịch vụ thông báo lỗi thì chỉ ẩn mục này, không làm hỏng trang phiếu
+        try {
+            $notifications = $this->services->notifications($id);
+        } catch (ServiceException) {
+            $notifications = null;
+        }
+
+        return view('tickets.show', ['ticket' => $ticket, 'notifications' => $notifications]);
     }
 
     /**

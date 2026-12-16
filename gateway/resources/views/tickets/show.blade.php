@@ -73,4 +73,31 @@
             @endforeach
         </ul>
     </div>
+
+    <div class="bg-white rounded-lg shadow p-4 sm:p-5 mt-4">
+        <h2 class="font-semibold mb-3">Thông báo đã gửi <span class="text-xs font-normal text-gray-500">(Telegram)</span></h2>
+        @if ($notifications === null)
+            <p class="text-sm text-gray-500">Không lấy được thông báo, dịch vụ thông báo đang không phản hồi.</p>
+        @elseif ($notifications === [])
+            <p class="text-sm text-gray-500">Chưa có thông báo nào.</p>
+        @else
+            <ul class="space-y-2 text-sm">
+                @foreach ($notifications as $notification)
+                    <li class="flex flex-wrap gap-x-2 min-w-0">
+                        <span class="text-gray-500">{{ \Carbon\Carbon::parse($notification['created_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i:s') }}</span>
+                        <span class="break-words min-w-0">{{ $notification['message'] }}</span>
+                        @php
+                            $delivery = match ($notification['status']) {
+                                'SENT' => ['Đã gửi', 'text-emerald-700'],
+                                'SKIPPED' => ['Chưa cấu hình bot', 'text-gray-500'],
+                                'FAILED' => ['Gửi lỗi, đang thử lại', 'text-red-700'],
+                                default => ['Đang gửi', 'text-amber-700']
+                            };
+                        @endphp
+                        <span class="{{ $delivery[1] }}">({{ $delivery[0] }})</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
 @endsection

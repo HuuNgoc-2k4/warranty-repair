@@ -22,6 +22,7 @@ class RolePermissionTest extends TestCase
         Http::fake([
             'warranty.test/*' => Http::response(['data' => []]),
             'inventory.test/*' => Http::response(['data' => []]),
+            'notification.test/*' => Http::response(['data' => []]),
             'repair.test/tickets/reconcile' => Http::response(['data' => ['checked' => 0, 'received' => 0, 'failed' => 0, 'pending' => 0]]),
             'repair.test/*' => Http::response(['data' => $this->ticketData()], 201)
         ]);
@@ -35,7 +36,8 @@ class RolePermissionTest extends TestCase
         Http::fake([
             'repair.test/tickets/7' => Http::response(['data' => $this->ticketData()]),
             'repair.test/tickets' => Http::response(['data' => [$this->ticketData()]]),
-            'inventory.test/*' => Http::response(['data' => []])
+            'inventory.test/*' => Http::response(['data' => []]),
+            'notification.test/*' => Http::response(['data' => []])
         ]);
 
         foreach (UserRole::cases() as $role) {
@@ -126,7 +128,10 @@ class RolePermissionTest extends TestCase
      */
     public function test_ticket_detail_actions_follow_role(): void
     {
-        Http::fake(['repair.test/*' => Http::response(['data' => $this->ticketData()])]);
+        Http::fake([
+            'repair.test/*' => Http::response(['data' => $this->ticketData()]),
+            'notification.test/*' => Http::response(['data' => []])
+        ]);
 
         $this->actingAs($this->makeUser('TECHNICIAN'))->get('/tickets/7')->assertSee('Bắt đầu sửa')->assertDontSee('Hủy phiếu');
         auth()->logout();
