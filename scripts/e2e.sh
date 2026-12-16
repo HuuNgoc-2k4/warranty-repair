@@ -24,7 +24,7 @@ check "cùng phiếu" "$(jget data.id)" "$T1"
 check "kho vẫn 9" "$(available_of 1)" 9
 new_ticket "$RUN-a" SN-LAP-001 2; check "cùng key khác nội dung 409" "$CODE" 409
 
-echo "4. Hết bảo hành vẫn nhận phiếu; serial lạ bị từ chối"
+echo "4. Hết bảo hành vẫn nhận phiếu, serial lạ bị từ chối"
 new_ticket "$RUN-b" SN-TAB-003 1; check "201" "$CODE" 201
 check "in_warranty=false" "$(jget data.in_warranty)" false
 T2=$(jget data.id)
@@ -82,7 +82,7 @@ check "đăng nhập đúng" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$J
 check "tổng quan 200" "$(status_of "$GATEWAY/dashboard")" 200
 check "danh sách phiếu 200" "$(status_of "$GATEWAY/tickets")" 200
 check "trang kho 200" "$(status_of "$GATEWAY/inventory")" 200
-CREATE_TOKEN=$(token /tickets/create)
+CREATE_TOKEN=$(token /tickets)
 KEY="ui-$RUN"
 SUBMIT=(-d "_token=$CREATE_TOKEN" -d "idempotency_key=$KEY" -d 'serial=SN-LAP-001' -d 'customer=Tran Thi B' -d 'phone=0912345678' -d 'issue=Khong len nguon' -d 'part_id=2' -d 'qty=1')
 LOCATION=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" "${SUBMIT[@]}" "$GATEWAY/tickets")
@@ -104,11 +104,11 @@ trap 'rm -f "$JAR" "$TECH_JAR" "$ADMIN_JAR"' EXIT
 login_as "$TECH_JAR" technician1@gmail.com
 login_as "$ADMIN_JAR" admin@gmail.com
 check "kỹ thuật viên xem danh sách 200" "$(code_with "$TECH_JAR" "$GATEWAY/tickets")" 200
-check "kỹ thuật viên không tạo phiếu (403)" "$(code_with "$TECH_JAR" "$GATEWAY/tickets/create")" 403
+check "kỹ thuật viên không tạo phiếu (403)" "$(code_with "$TECH_JAR" -d "_token=$(csrf_of "$TECH_JAR" /tickets)" "$GATEWAY/tickets")" 403
 check "kỹ thuật viên không hủy phiếu (403)" "$(code_with "$TECH_JAR" -d "_token=$(csrf_of "$TECH_JAR" /tickets)" "$GATEWAY/tickets/$T1/cancel")" 403
 check "nhân viên tiếp nhận không đối soát (403)" "$(code_with "$JAR" -d "_token=$(csrf_of "$JAR" /tickets)" "$GATEWAY/tickets/reconcile")" 403
 check "nhân viên tiếp nhận không đổi trạng thái (403)" "$(code_with "$JAR" -d "_token=$(csrf_of "$JAR" /tickets)" -d status=DONE "$GATEWAY/tickets/$T1/status")" 403
-check "quản trị viên tạo phiếu được (200)" "$(code_with "$ADMIN_JAR" "$GATEWAY/tickets/create")" 200
+check "quản trị viên thấy popup tạo phiếu" "$(curl -s -b "$ADMIN_JAR" "$GATEWAY/tickets" | grep -c 'id="ticket-create"')" 1
 check "quản trị viên đối soát được" "$(code_with "$ADMIN_JAR" -d "_token=$(csrf_of "$ADMIN_JAR" /tickets)" "$GATEWAY/tickets/reconcile")" 302
 
 echo "13. Thông báo bất đồng bộ: outbox của Repair → notification-service (Telegram, không cấu hình bot thì trạng thái SKIPPED)"

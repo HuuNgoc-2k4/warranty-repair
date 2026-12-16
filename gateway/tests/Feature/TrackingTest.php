@@ -18,14 +18,14 @@ class TrackingTest extends TestCase
             'timeline' => [['status' => 'RECEIVED', 'at' => '2026-12-01T03:00:00+00:00'], ['status' => 'DONE', 'at' => '2026-12-02T03:00:00+00:00']]
         ]])]);
 
-        $this->get('/track')->assertOk()->assertSee('Tra cứu phiếu sửa chữa');
+        $this->get('/track')->assertOk()->assertSee('Tra cứu phiếu bảo hành');
         $this->post('/track', ['id' => 7, 'phone' => '0901234567'])
-            ->assertOk()->assertSee('Phiếu #7')->assertSee('Sửa xong')->assertSee('550.000 ₫')->assertSee('Đã tiếp nhận');
+            ->assertOk()->assertSee('Phiếu bảo hành #7')->assertSee('Sửa xong')->assertSee('550.000 ₫')->assertSee('Đã tiếp nhận');
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/tickets/lookup') && $request['id'] === 7);
     }
 
     /**
-     * Sai thông tin chỉ báo không tìm thấy; dữ liệu sai định dạng không gọi Repair.
+     * Sai thông tin chỉ báo không tìm thấy, dữ liệu sai định dạng không gọi Repair.
      */
     public function test_not_found_and_validation(): void
     {
@@ -34,7 +34,7 @@ class TrackingTest extends TestCase
         $this->post('/track', ['id' => 7, 'phone' => '0999999999'])->assertOk()->assertSee('Không tìm thấy phiếu với mã và số điện thoại này.');
         Http::assertSentCount(1);
 
-        $this->post('/track', ['id' => 'abc', 'phone' => 'x'])->assertOk()->assertSee('Mã phiếu phải là số.');
+        $this->post('/track', ['id' => 'abc', 'phone' => 'x'])->assertOk()->assertSee('Mã phiếu bảo hành phải là số.');
         Http::assertSentCount(1);
     }
 

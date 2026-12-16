@@ -17,7 +17,7 @@ class TicketCostTest extends TestCase
     protected bool $faked = false;
 
     /**
-     * Đặt dữ liệu phiếu mà Repair giả trả về; gọi lại để đổi giữa chừng (Http::fake gọi lần hai không thay được stub cũ nên dùng closure).
+     * Đặt dữ liệu phiếu mà Repair giả trả về, gọi lại để đổi giữa chừng (Http::fake gọi lần hai không thay được stub cũ nên dùng closure).
      *
      * @param array $ticket
      * @return void
@@ -36,7 +36,7 @@ class TicketCostTest extends TestCase
     }
 
     /**
-     * Trong bảo hành thì "Miễn phí"; ngoài bảo hành hiện giá chốt, phí công và tổng cùng tên kỹ thuật viên.
+     * Trong bảo hành thì "Miễn phí", ngoài bảo hành hiện giá chốt, phí công và tổng cùng tên kỹ thuật viên.
      */
     public function test_page_shows_cost_and_technician(): void
     {
@@ -49,7 +49,7 @@ class TicketCostTest extends TestCase
     }
 
     /**
-     * Form phân công chỉ cho quản trị/tiếp nhận, form phí công chỉ cho quản trị/kỹ thuật; ẩn khi phiếu đã đóng.
+     * Form phân công chỉ cho quản trị/tiếp nhận, form phí công chỉ cho quản trị/kỹ thuật, ẩn khi phiếu đã đóng.
      */
     public function test_forms_follow_role_and_status(): void
     {
@@ -59,14 +59,14 @@ class TicketCostTest extends TestCase
 
         $this->actingAs($this->makeUser('STAFF'))->get('/tickets/7')->assertSee('Phân công')->assertSee('Kỹ thuật B')->assertDontSee('Quản lý X')->assertDontSee('Cập nhật phí công');
         auth()->logout();
-        $this->actingAs($this->makeUser('TECHNICIAN'))->get('/tickets/7')->assertDontSee('-- Chọn kỹ thuật viên --')->assertSee('Cập nhật phí công');
+        $this->actingAs($this->makeUser('TECHNICIAN'))->get('/tickets/7')->assertDontSee('Chọn kỹ thuật viên')->assertSee('Cập nhật phí công');
 
         $this->fakeTicket(['status' => 'RETURNED']);
         $this->actingAs(User::query()->where('email', 'boss@gmail.com')->firstOrFail())->get('/tickets/7')->assertDontSee('Phân công')->assertDontSee('Cập nhật phí công');
     }
 
     /**
-     * Phân công: tên gửi sang Repair lấy từ DB gateway (không tin form); id lạ hoặc không phải kỹ thuật viên bị chặn trước khi gọi.
+     * Phân công: tên gửi sang Repair lấy từ DB gateway (không tin form), id lạ hoặc không phải kỹ thuật viên bị chặn trước khi gọi.
      */
     public function test_assign_uses_name_from_database(): void
     {

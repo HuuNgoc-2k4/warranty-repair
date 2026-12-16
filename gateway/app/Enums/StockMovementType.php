@@ -23,7 +23,7 @@ enum StockMovementType: string
             self::INITIAL => 'Nhập ban đầu',
             self::ADJUST_IN => 'Nhập thêm',
             self::ADJUST_OUT => 'Xuất bớt',
-            self::RESERVE => 'Giữ cho phiếu',
+            self::RESERVE => 'Giữ cho phiếu bảo hành',
             self::RELEASE => 'Trả về kho',
             self::CONSUME => 'Đã dùng',
         };

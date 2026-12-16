@@ -86,7 +86,7 @@ class DashboardTest extends TestCase
     }
 
     /**
-     * Inventory chết thì ô tồn kho báo lỗi nhưng phiếu và bảo hành vẫn hiện; linh kiện dùng nhiều rơi về #id.
+     * Inventory chết thì ô tồn kho báo lỗi nhưng phiếu và bảo hành vẫn hiện, linh kiện dùng nhiều rơi về #id.
      */
     public function test_dashboard_survives_inventory_down(): void
     {
@@ -100,7 +100,7 @@ class DashboardTest extends TestCase
     }
 
     /**
-     * Khách chưa đăng nhập bị chuyển về login; trang chủ chuyển tới dashboard.
+     * Khách chưa đăng nhập bị chuyển về login, trang chủ chuyển tới dashboard.
      */
     public function test_dashboard_requires_login_and_root_redirects(): void
     {

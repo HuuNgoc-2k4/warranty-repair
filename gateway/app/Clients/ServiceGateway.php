@@ -238,33 +238,30 @@ class ServiceGateway
     /**
      * @param array $data
      * @param string $key Idempotency-Key
-     * @param string|null $simulate
      * @return array{status: int, message: string|null, data: array}
      */
-    public function createTicket(array $data, string $key, ?string $simulate): array
+    public function createTicket(array $data, string $key): array
     {
-        return $this->call('repair', 'POST', '/tickets', $data, ['Idempotency-Key' => $key] + $this->simulateHeader($simulate));
+        return $this->call('repair', 'POST', '/tickets', $data, ['Idempotency-Key' => $key]);
     }
 
     /**
      * @param int $id
      * @param string $status
-     * @param string|null $simulate
      * @return array
      */
-    public function changeStatus(int $id, string $status, ?string $simulate): array
+    public function changeStatus(int $id, string $status): array
     {
-        return $this->call('repair', 'POST', "/tickets/{$id}/status", ['status' => $status], $this->simulateHeader($simulate))['data'];
+        return $this->call('repair', 'POST', "/tickets/{$id}/status", ['status' => $status])['data'];
     }
 
     /**
      * @param int $id
-     * @param string|null $simulate
      * @return array
      */
-    public function cancel(int $id, ?string $simulate): array
+    public function cancel(int $id): array
     {
-        return $this->call('repair', 'POST', "/tickets/{$id}/cancel", [], $this->simulateHeader($simulate))['data'];
+        return $this->call('repair', 'POST', "/tickets/{$id}/cancel")['data'];
     }
 
     /**
@@ -275,15 +272,6 @@ class ServiceGateway
     public function reconcile(): array
     {
         return $this->call('repair', 'POST', '/tickets/reconcile', ['older_than' => 0])['data'];
-    }
-
-    /**
-     * @param string|null $simulate
-     * @return array<string, string>
-     */
-    protected function simulateHeader(?string $simulate): array
-    {
-        return $simulate ? ['X-Simulate' => $simulate] : [];
     }
 
     /**
@@ -310,7 +298,7 @@ class ServiceGateway
     }
 
     /**
-     * Gửi request tới một dịch vụ; mất kết nối hoặc phản hồi lỗi thì ném ServiceException.
+     * Gửi request tới một dịch vụ. Mất kết nối hoặc phản hồi lỗi thì ném ServiceException.
      * Mạch của dịch vụ đang mở (lỗi liên tiếp) thì báo lỗi ngay, không chờ timeout.
      *
      * @param string $service
@@ -350,7 +338,7 @@ class ServiceGateway
             throw new ServiceException("Không kết nối được dịch vụ {$service}.", ServiceException::UNAVAILABLE, 503);
         }
 
-        // Chỉ lỗi phía dịch vụ (5xx) mới tính vào mạch; 4xx là dịch vụ vẫn sống và từ chối có chủ đích
+        // Chỉ lỗi phía dịch vụ (5xx) mới tính vào mạch, 4xx là dịch vụ vẫn sống và từ chối có chủ đích
         if ($response->serverError()) {
             $breaker->recordFailure($service);
         } else {

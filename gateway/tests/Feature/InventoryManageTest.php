@@ -20,7 +20,7 @@ class InventoryManageTest extends TestCase
     }
 
     /**
-     * Chỉ quản trị thấy nút và vào được trang thêm/sửa/xoá; nhân viên khác bị 403.
+     * Chỉ quản trị thấy nút và vào được trang thêm/sửa/xoá, nhân viên khác bị 403.
      */
     public function test_only_admin_can_manage(): void
     {
@@ -30,14 +30,14 @@ class InventoryManageTest extends TestCase
         ]);
 
         $this->actingAs($this->makeUser('ADMIN'))->get('/inventory')->assertSee('Thêm linh kiện')->assertSee('Xoá');
-        $this->get('/inventory/create')->assertOk();
-        $this->get('/inventory/3/edit')->assertOk()->assertSee('hiện còn 7');
+        $this->get('/inventory')->assertSee('data-edit=', false)->assertSee('hiện còn');
+        $this->get('/inventory/create')->assertNotFound();
+        $this->get('/inventory/3/edit')->assertNotFound();
         auth()->logout();
         \App\Models\User::query()->delete();
 
         foreach (['STAFF', 'TECHNICIAN'] as $role) {
             $this->actingAs($this->makeUser($role))->get('/inventory')->assertOk()->assertDontSee('Thêm linh kiện');
-            $this->get('/inventory/create')->assertForbidden();
             $this->post('/inventory', [])->assertForbidden();
             $this->put('/inventory/3', [])->assertForbidden();
             $this->delete('/inventory/3')->assertForbidden();
@@ -83,9 +83,9 @@ class InventoryManageTest extends TestCase
     {
         Http::fake(['inventory.test/*' => Http::response(['message' => 'Tên linh kiện đã tồn tại.', 'error_code' => 'part_exists'], 409)]);
 
-        $this->actingAs($this->makeUser('ADMIN'))->from('/inventory/create')
+        $this->actingAs($this->makeUser('ADMIN'))->from('/inventory')
             ->post('/inventory', ['name' => 'Pin', 'type' => 'POWER', 'price' => '1', 'available' => '1'])
-            ->assertRedirect('/inventory/create')->assertSessionHas('error', 'Tên linh kiện đã tồn tại.')->assertSessionHasInput('name', 'Pin');
+            ->assertRedirect('/inventory')->assertSessionHas('error', 'Tên linh kiện đã tồn tại.')->assertSessionHasInput('name', 'Pin');
     }
 
     /**
@@ -171,7 +171,7 @@ class InventoryManageTest extends TestCase
     }
 
     /**
-     * Sửa kèm ảnh mới gửi POST + _method=PUT (multipart); "bỏ ảnh hiện tại" gửi reset_image=1.
+     * Sửa kèm ảnh mới gửi POST + _method=PUT (multipart), "bỏ ảnh hiện tại" gửi reset_image=1.
      */
     public function test_update_with_image_or_reset(): void
     {
@@ -192,7 +192,7 @@ class InventoryManageTest extends TestCase
     }
 
     /**
-     * Ảnh linh kiện được chuyển tiếp từ Inventory (cần đăng nhập); chưa có ảnh thì 404.
+     * Ảnh linh kiện được chuyển tiếp từ Inventory (cần đăng nhập), chưa có ảnh thì 404.
      */
     public function test_image_proxy(): void
     {
@@ -209,7 +209,7 @@ class InventoryManageTest extends TestCase
     }
 
     /**
-     * Không có ảnh thì dùng ảnh mẫu theo loại; có ảnh tải lên thì trỏ về route chuyển tiếp.
+     * Không có ảnh thì dùng ảnh mẫu theo loại, có ảnh tải lên thì trỏ về route chuyển tiếp.
      */
     public function test_index_uses_sample_image_by_type_or_stored_image(): void
     {

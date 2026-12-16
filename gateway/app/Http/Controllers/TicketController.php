@@ -27,6 +27,8 @@ class TicketController extends Controller
     }
 
     /**
+     * Danh sách phiếu kèm danh mục thiết bị và linh kiện cho popup tạo phiếu.
+     *
      * @param Request $request
      * @return View
      */
@@ -38,7 +40,7 @@ class TicketController extends Controller
             $status = null;
         }
 
-        // 2. Lấy danh sách (mine=1: chỉ phiếu được giao cho người đang đăng nhập); dịch vụ lỗi thì vẫn hiện trang kèm thông báo
+        // 2. Lấy danh sách (mine=1: chỉ phiếu được giao cho người đang đăng nhập), dịch vụ lỗi thì vẫn hiện trang kèm thông báo
         $mine = $request->boolean('mine');
         try {
             $tickets = $this->services->tickets($status, $mine ? (int) auth()->id() : null);
@@ -47,24 +49,35 @@ class TicketController extends Controller
             session()->now('error', $e->getMessage());
         }
 
-        return view('tickets.index', ['tickets' => $tickets, 'status' => $status, 'mine' => $mine]);
-    }
-
-    /**
-     * @return View
-     */
-    public function create(): View
-    {
-        // Danh mục thiết bị/linh kiện lỗi thì form vẫn hiện nhưng danh sách trống
-        try {
-            $devices = $this->services->devices();
-            $parts = $this->services->parts();
-        } catch (ServiceException $e) {
-            $devices = $parts = [];
-            session()->now('error', $e->getMessage());
+        // 3. Số phiếu theo trạng thái cho thanh tổng quan. Chỉ hỏi khi danh sách vừa lấy được, tránh gọi thêm vào Repair đang lỗi
+        $byStatus = null;
+        if (!session()->has('error')) {
+            try {
+                $byStatus = $this->services->stats()['by_status'] ?? null;
+            } catch (ServiceException) {
+                $byStatus = null;
+            }
         }
 
-        return view('tickets.create', [
+        // 4. Danh mục cho popup tạo phiếu chỉ cần với người có quyền tạo, lỗi ở đây không được che danh sách phiếu
+        $devices = $parts = [];
+        if (auth()->user()->can(UserRole::ABILITY_CREATE_TICKET)) {
+            try {
+                $devices = $this->services->devices();
+                $parts = $this->services->parts();
+            } catch (ServiceException $e) {
+                $devices = $parts = [];
+                if (!session()->has('error')) {
+                    session()->now('error', $e->getMessage());
+                }
+            }
+        }
+
+        return view('tickets.index', [
+            'tickets' => $tickets,
+            'status' => $status,
+            'mine' => $mine,
+            'counts' => is_array($byStatus) ? $byStatus : null,
             'devices' => $devices,
             'parts' => $parts,
             'idempotencyKey' => old('idempotency_key', (string) Str::uuid())
@@ -78,7 +91,7 @@ class TicketController extends Controller
     public function store(Request $request): RedirectResponse
     {
         // 1. Validate dữ liệu
-        $input = $request->only(['idempotency_key', 'serial', 'customer', 'phone', 'issue', 'part_id', 'qty', 'simulate']);
+        $input = $request->only(['idempotency_key', 'serial', 'customer', 'phone', 'issue', 'part_id', 'qty']);
         $validator = $this->ticketValidator->storeValidator($input);
         if ($validator->fails()) {
             return back()->withInput()->withErrors($validator);
@@ -95,11 +108,10 @@ class TicketController extends Controller
                     'part_id' => (int) $input['part_id'],
                     'qty' => (int) $input['qty']
                 ],
-                $input['idempotency_key'],
-                $input['simulate'] ?? null
+                $input['idempotency_key']
             );
         } catch (ServiceException $e) {
-            // Chỉ giữ key khi không biết Repair đã nhận chưa (mất kết nối); lỗi rõ ràng thì lần gửi sau dùng key mới
+            // Chỉ giữ key khi không biết Repair đã nhận chưa (mất kết nối), còn lỗi rõ ràng thì lần gửi sau dùng key mới
             $keepKey = $e->getErrorCode() === ServiceException::UNAVAILABLE;
 
             return back()->withInput($keepKey ? $input : array_diff_key($input, ['idempotency_key' => 1]))->with('error', $e->getMessage());
@@ -111,10 +123,12 @@ class TicketController extends Controller
             return $redirect->with('warning', (string) $result['message']);
         }
 
-        return $redirect->with('success', 'Đã tạo phiếu #'.$result['data']['id'].'.');
+        return $redirect->with('success', 'Đã tạo phiếu bảo hành #'.$result['data']['id'].'.');
     }
 
     /**
+     * Chi tiết phiếu kèm tên linh kiện và thông báo đã gửi.
+     *
      * @param int $id
      * @return View|RedirectResponse
      */
@@ -133,8 +147,16 @@ class TicketController extends Controller
             $notifications = null;
         }
 
+        // Tên linh kiện chỉ để hiển thị: Inventory lỗi thì dùng mã linh kiện thay thế
+        try {
+            $partName = $this->services->part((int) $ticket['part_id'])['name'] ?? null;
+        } catch (ServiceException) {
+            $partName = null;
+        }
+
         return view('tickets.show', [
             'ticket' => $ticket,
+            'partName' => $partName,
             'notifications' => $notifications,
             'technicians' => auth()->user()->can(UserRole::ABILITY_ASSIGN_TECHNICIAN) ? $this->users->technicians() : collect()
         ]);
@@ -148,7 +170,7 @@ class TicketController extends Controller
     public function changeStatus(Request $request, int $id): RedirectResponse
     {
         // 1. Validate dữ liệu
-        $input = $request->only(['status', 'simulate']);
+        $input = $request->only(['status']);
         $validator = $this->ticketValidator->statusValidator($input);
         if ($validator->fails()) {
             return back()->with('error', $validator->errors()->first());
@@ -156,7 +178,7 @@ class TicketController extends Controller
 
         // 2. Gọi Repair đổi trạng thái và phản hồi
         try {
-            $this->services->changeStatus($id, $input['status'], $input['simulate'] ?? null);
+            $this->services->changeStatus($id, $input['status']);
         } catch (ServiceException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -217,27 +239,19 @@ class TicketController extends Controller
     }
 
     /**
-     * @param Request $request
      * @param int $id
      * @return RedirectResponse
      */
-    public function cancel(Request $request, int $id): RedirectResponse
+    public function cancel(int $id): RedirectResponse
     {
-        // 1. Validate dữ liệu
-        $input = $request->only(['simulate']);
-        $validator = $this->ticketValidator->simulateValidator($input);
-        if ($validator->fails()) {
-            return back()->with('error', $validator->errors()->first());
-        }
-
-        // 2. Gọi Repair hủy phiếu và phản hồi
+        // 1. Gọi Repair hủy phiếu và phản hồi
         try {
-            $this->services->cancel($id, $input['simulate'] ?? null);
+            $this->services->cancel($id);
         } catch (ServiceException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Đã hủy phiếu và trả linh kiện về kho.');
+        return back()->with('success', 'Đã hủy phiếu bảo hành và trả linh kiện về kho.');
     }
 
     /**
@@ -252,7 +266,7 @@ class TicketController extends Controller
         }
 
         return back()->with('success', sprintf(
-            'Đã đối soát %d phiếu: %d tiếp nhận, %d thất bại, %d vẫn chờ.',
+            'Đã đối soát %d phiếu bảo hành: %d tiếp nhận, %d thất bại, %d vẫn chờ.',
             $summary['checked'],
             $summary['received'],
             $summary['failed'],

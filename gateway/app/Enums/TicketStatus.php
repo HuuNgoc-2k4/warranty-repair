@@ -47,7 +47,43 @@ enum TicketStatus: string
     }
 
     /**
-     * Bước tiếp theo của vòng đời và nhãn nút bấm; null khi không còn bước nào.
+     * Tên icon minh họa trạng thái (xem layouts/partials/icon).
+     *
+     * @return string
+     */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::PENDING => 'history',
+            self::RECEIVED => 'tickets',
+            self::REPAIRING => 'wrench',
+            self::DONE => 'check',
+            self::RETURNED => 'box',
+            self::CANCELLED => 'x',
+            self::FAILED => 'alert'
+        };
+    }
+
+    /**
+     * Màu hex của trạng thái, dùng cho biểu đồ.
+     *
+     * @return string
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::PENDING => '#f59e0b',
+            self::RECEIVED => '#3b82f6',
+            self::REPAIRING => '#6366f1',
+            self::DONE => '#10b981',
+            self::RETURNED => '#94a3b8',
+            self::CANCELLED => '#cbd5e1',
+            self::FAILED => '#ef4444'
+        };
+    }
+
+    /**
+     * Bước tiếp theo của vòng đời và nhãn nút bấm, null khi không còn bước nào.
      *
      * @return array{status: string, label: string}|null
      */

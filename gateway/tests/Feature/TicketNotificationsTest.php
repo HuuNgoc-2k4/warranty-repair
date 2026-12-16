@@ -29,8 +29,8 @@ class TicketNotificationsTest extends TestCase
             ->assertOk()
             ->assertSee('Thông báo đã gửi')
             ->assertSee('Đang sửa')
-            ->assertSee('(Đã gửi)')
-            ->assertSee('(Gửi lỗi, đang thử lại)');
+            ->assertSee('Đã gửi')
+            ->assertSee('Gửi lỗi, đang thử lại');
 
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'notification.test/notifications') && str_contains($request->url(), 'ticket_id=7'));
     }

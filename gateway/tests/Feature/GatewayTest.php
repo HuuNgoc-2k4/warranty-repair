@@ -17,14 +17,14 @@ class GatewayTest extends TestCase
      */
     public function test_guest_is_redirected_to_login(): void
     {
-        foreach (['/tickets', '/tickets/create', '/tickets/1', '/inventory'] as $path) {
+        foreach (['/tickets', '/tickets/1', '/inventory'] as $path) {
             $this->get($path)->assertRedirect('/login');
         }
         $this->post('/tickets', $this->formData())->assertRedirect('/login');
     }
 
     /**
-     * Đăng nhập đúng vào danh sách phiếu; sai mật khẩu ở lại trang login.
+     * Đăng nhập đúng vào danh sách phiếu, sai mật khẩu ở lại trang login.
      */
     public function test_login_and_logout(): void
     {
@@ -74,16 +74,17 @@ class GatewayTest extends TestCase
     }
 
     /**
-     * Form tạo phiếu lấy thiết bị từ Warranty, linh kiện từ Inventory.
+     * Popup tạo phiếu ở trang danh sách lấy thiết bị từ Warranty, linh kiện từ Inventory.
      */
-    public function test_create_form_lists_devices_and_parts(): void
+    public function test_create_popup_lists_devices_and_parts(): void
     {
         Http::fake([
             'warranty.test/*' => Http::response(['data' => [['serial' => 'SN-OK', 'model' => 'Laptop', 'valid' => true, 'expires_at' => '2027-01-01']]]),
-            'inventory.test/*' => Http::response(['data' => [['id' => 1, 'name' => 'Màn hình', 'available' => 3]]])
+            'inventory.test/*' => Http::response(['data' => [['id' => 1, 'name' => 'Màn hình', 'available' => 3]]]),
+            'repair.test/*' => Http::response(['data' => []])
         ]);
 
-        $this->actingAs($this->makeUser())->get('/tickets/create')
+        $this->actingAs($this->makeUser())->get('/tickets')
             ->assertOk()
             ->assertSee('SN-OK - Laptop')
             ->assertSee('Màn hình (còn 3)')
@@ -91,20 +92,19 @@ class GatewayTest extends TestCase
     }
 
     /**
-     * Tạo phiếu: gửi Idempotency-Key và X-Simulate sang Repair rồi chuyển tới trang chi tiết.
+     * Tạo phiếu: gửi Idempotency-Key sang Repair rồi chuyển tới trang chi tiết.
      */
-    public function test_store_ticket_forwards_idempotency_key_and_simulate(): void
+    public function test_store_ticket_forwards_idempotency_key(): void
     {
         Http::fake(['repair.test/*' => Http::response(['data' => $this->ticketData()], 201)]);
 
         $this->actingAs($this->makeUser())
-            ->post('/tickets', $this->formData(['simulate' => 'slow']))
+            ->post('/tickets', $this->formData())
             ->assertRedirect(route('tickets.show', 7))
             ->assertSessionHas('success');
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://repair.test/tickets'
             && $request->hasHeader('Idempotency-Key', 'key-123')
-            && $request->hasHeader('X-Simulate', 'slow')
             && $request['part_id'] === 1);
     }
 
@@ -127,8 +127,8 @@ class GatewayTest extends TestCase
     {
         Http::fake(['repair.test/*' => Http::response(['message' => 'Không đủ linh kiện trong kho.', 'error_code' => 'out_of_stock'], 409)]);
 
-        $this->actingAs($this->makeUser())->from('/tickets/create')->post('/tickets', $this->formData())
-            ->assertRedirect('/tickets/create')
+        $this->actingAs($this->makeUser())->from('/tickets')->post('/tickets', $this->formData())
+            ->assertRedirect('/tickets')
             ->assertSessionHas('error', 'Không đủ linh kiện trong kho.')
             ->assertSessionHasInput('customer', 'Nguyễn Văn A')
             ->assertSessionMissing('_old_input.idempotency_key');
@@ -141,7 +141,7 @@ class GatewayTest extends TestCase
     {
         Http::fake(fn () => throw new ConnectionException('timeout'));
 
-        $this->actingAs($this->makeUser())->from('/tickets/create')->post('/tickets', $this->formData())
+        $this->actingAs($this->makeUser())->from('/tickets')->post('/tickets', $this->formData())
             ->assertSessionHasInput('idempotency_key', 'key-123')
             ->assertSessionHas('error');
     }
@@ -153,8 +153,8 @@ class GatewayTest extends TestCase
     {
         Http::fake();
 
-        $this->actingAs($this->makeUser())->post('/tickets', $this->formData(['phone' => 'abc', 'simulate' => 'boom']))
-            ->assertSessionHasErrors(['phone', 'simulate']);
+        $this->actingAs($this->makeUser())->post('/tickets', $this->formData(['phone' => 'abc']))
+            ->assertSessionHasErrors('phone');
 
         Http::assertNothingSent();
     }
@@ -193,7 +193,7 @@ class GatewayTest extends TestCase
     }
 
     /**
-     * Đổi trạng thái và hủy gọi đúng endpoint của Repair; lỗi hiện lại cho nhân viên.
+     * Đổi trạng thái và hủy gọi đúng endpoint của Repair, lỗi hiện lại cho nhân viên.
      */
     public function test_change_status_and_cancel(): void
     {
@@ -226,7 +226,7 @@ class GatewayTest extends TestCase
         Http::fake(['repair.test/*' => Http::response(['data' => ['checked' => 2, 'received' => 1, 'failed' => 1, 'pending' => 0]])]);
 
         $this->actingAs($this->makeUser('ADMIN'))->post('/tickets/reconcile')
-            ->assertSessionHas('success', 'Đã đối soát 2 phiếu: 1 tiếp nhận, 1 thất bại, 0 vẫn chờ.');
+            ->assertSessionHas('success', 'Đã đối soát 2 phiếu bảo hành: 1 tiếp nhận, 1 thất bại, 0 vẫn chờ.');
 
         Http::assertSent(fn (Request $request) => $request['older_than'] === 0);
     }
@@ -244,5 +244,38 @@ class GatewayTest extends TestCase
             ->assertSee('780.000 ₫')
             ->assertSee('images/parts/camera.svg', false)
             ->assertSee('Hết hàng');
+    }
+
+    /**
+     * Chi tiết phiếu hiện tên linh kiện lấy từ Inventory, Inventory lỗi thì dùng mã linh kiện.
+     */
+    public function test_show_ticket_displays_part_name_with_fallback(): void
+    {
+        Http::fake([
+            'repair.test/*' => Http::response(['data' => $this->ticketData()]),
+            'notification.test/*' => Http::response(['data' => []]),
+            'inventory.test/*' => Http::response(['data' => ['id' => 1, 'name' => 'Màn hình OLED']])
+        ]);
+        $this->actingAs($this->makeUser())->get('/tickets/7')->assertOk()->assertSee('Màn hình OLED × 1');
+
+        Http::fake([
+            'repair.test/*' => Http::response(['data' => $this->ticketData()]),
+            'notification.test/*' => Http::response(['data' => []]),
+            'inventory.test/*' => fn () => throw new ConnectionException('down')
+        ]);
+        $this->get('/tickets/7')->assertOk()->assertSee('#1 × 1');
+    }
+
+    /**
+     * Gửi form tạo phiếu bị trả về thì danh sách tự mở lại popup với dữ liệu đã nhập.
+     */
+    public function test_failed_create_reopens_popup(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []])]);
+
+        $this->actingAs($this->makeUser())->get('/tickets')->assertDontSee("openOverlay('ticket-create')", false);
+        $this->withSession(['_old_input' => ['customer' => 'Trần B', 'serial' => 'SN-OK']])->get('/tickets')
+            ->assertSee("openOverlay('ticket-create')", false)
+            ->assertSee('Trần B');
     }
 }

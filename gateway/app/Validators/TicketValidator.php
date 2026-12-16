@@ -8,11 +8,6 @@ use Illuminate\Validation\Rule;
 
 class TicketValidator
 {
-    /**
-     * Giá trị X-Simulate được phép chuyển tiếp xuống Inventory.
-     */
-    public const SIMULATE_MODES = ['fail', 'slow', 'commit-then-timeout'];
-
     public const MAX_LABOR_FEE = 10000000;
 
     /**
@@ -28,8 +23,7 @@ class TicketValidator
             'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'issue' => 'required|string|max:2000',
             'part_id' => 'required|integer|min:1',
-            'qty' => 'required|integer|min:1|max:100',
-            'simulate' => ['nullable', Rule::in(self::SIMULATE_MODES)]
+            'qty' => 'required|integer|min:1|max:100'
         ], [
             'serial.required' => 'Vui lòng chọn thiết bị.',
             'customer.required' => 'Vui lòng nhập tên khách hàng.',
@@ -37,8 +31,7 @@ class TicketValidator
             'phone.regex' => 'Số điện thoại không hợp lệ.',
             'issue.required' => 'Vui lòng mô tả lỗi.',
             'part_id.required' => 'Vui lòng chọn linh kiện cần thay.',
-            'qty.min' => 'Số lượng phải lớn hơn 0.',
-            'simulate.in' => 'Chế độ mô phỏng không hợp lệ.'
+            'qty.min' => 'Số lượng phải lớn hơn 0.'
         ]);
     }
 
@@ -49,25 +42,10 @@ class TicketValidator
     public function statusValidator(array $input)
     {
         return Validator::make($input, [
-            'status' => ['required', Rule::in(array_column(TicketStatus::cases(), 'value'))],
-            'simulate' => ['nullable', Rule::in(self::SIMULATE_MODES)]
+            'status' => ['required', Rule::in(array_column(TicketStatus::cases(), 'value'))]
         ], [
             'status.required' => 'Thiếu trạng thái mới.',
-            'status.in' => 'Trạng thái không hợp lệ.',
-            'simulate.in' => 'Chế độ mô phỏng không hợp lệ.'
-        ]);
-    }
-
-    /**
-     * @param array $input
-     * @return \Illuminate\Validation\Validator
-     */
-    public function simulateValidator(array $input)
-    {
-        return Validator::make($input, [
-            'simulate' => ['nullable', Rule::in(self::SIMULATE_MODES)]
-        ], [
-            'simulate.in' => 'Chế độ mô phỏng không hợp lệ.'
+            'status.in' => 'Trạng thái không hợp lệ.'
         ]);
     }
 
@@ -92,8 +70,8 @@ class TicketValidator
             'id' => 'required|integer|min:1',
             'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/']
         ], [
-            'id.required' => 'Vui lòng nhập mã phiếu.',
-            'id.integer' => 'Mã phiếu phải là số.',
+            'id.required' => 'Vui lòng nhập mã phiếu bảo hành.',
+            'id.integer' => 'Mã phiếu bảo hành phải là số.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
             'phone.regex' => 'Số điện thoại không hợp lệ.'
         ]);

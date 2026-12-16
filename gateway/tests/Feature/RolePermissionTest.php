@@ -13,7 +13,7 @@ class RolePermissionTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Giả cả ba dịch vụ; Repair trả cùng một phiếu cho mọi lệnh ghi và kết quả đối soát cho /tickets/reconcile.
+     * Giả cả ba dịch vụ. Repair trả cùng một phiếu cho mọi lệnh ghi và kết quả đối soát cho /tickets/reconcile.
      *
      * @return void
      */
@@ -58,7 +58,6 @@ class RolePermissionTest extends TestCase
         $this->fakeAllServices();
         $this->actingAs($this->makeUser('STAFF'));
 
-        $this->get('/tickets/create')->assertOk();
         $this->post('/tickets', $this->formData())->assertRedirect(route('tickets.show', 7));
         $this->post('/tickets/7/cancel')->assertSessionHas('success');
         $this->post('/tickets/7/status', ['status' => 'REPAIRING'])->assertForbidden();
@@ -74,7 +73,6 @@ class RolePermissionTest extends TestCase
         $this->actingAs($this->makeUser('TECHNICIAN'));
 
         $this->post('/tickets/7/status', ['status' => 'REPAIRING'])->assertSessionHas('success');
-        $this->get('/tickets/create')->assertForbidden();
         $this->post('/tickets', $this->formData())->assertForbidden();
         $this->post('/tickets/7/cancel')->assertForbidden();
         $this->post('/tickets/reconcile')->assertForbidden();
@@ -88,7 +86,7 @@ class RolePermissionTest extends TestCase
         $this->fakeAllServices();
         $this->actingAs($this->makeUser('ADMIN'));
 
-        $this->get('/tickets/create')->assertOk();
+        $this->post('/tickets', $this->formData())->assertRedirect(route('tickets.show', 7));
         $this->post('/tickets/7/status', ['status' => 'REPAIRING'])->assertSessionHas('success');
         $this->post('/tickets/7/cancel')->assertSessionHas('success');
         $this->post('/tickets/reconcile')->assertSessionHas('success');
@@ -110,21 +108,21 @@ class RolePermissionTest extends TestCase
      */
     public function test_buttons_follow_role(): void
     {
-        Http::fake(['repair.test/*' => Http::response(['data' => [$this->ticketData()]])]);
+        Http::fake(['repair.test/*' => Http::response(['data' => [$this->ticketData(['status' => 'PENDING'])]])]);
 
-        $this->actingAs($this->makeUser('STAFF'))->get('/tickets')->assertSee('Tạo phiếu')->assertDontSee('Đối soát phiếu chờ');
+        $this->actingAs($this->makeUser('STAFF'))->get('/tickets')->assertSee('Tạo phiếu')->assertDontSee('Đối soát');
         auth()->logout();
         User::query()->delete();
 
-        $this->actingAs($this->makeUser('TECHNICIAN'))->get('/tickets')->assertDontSee('Tạo phiếu')->assertDontSee('Đối soát phiếu chờ');
+        $this->actingAs($this->makeUser('TECHNICIAN'))->get('/tickets')->assertDontSee('Tạo phiếu')->assertDontSee('Đối soát');
         auth()->logout();
         User::query()->delete();
 
-        $this->actingAs($this->makeUser('ADMIN'))->get('/tickets')->assertSee('Tạo phiếu')->assertSee('Đối soát phiếu chờ');
+        $this->actingAs($this->makeUser('ADMIN'))->get('/tickets')->assertSee('Tạo phiếu')->assertSee('Đối soát');
     }
 
     /**
-     * Trang chi tiết: kỹ thuật viên thấy nút sửa nhưng không thấy nút hủy; nhân viên tiếp nhận ngược lại.
+     * Trang chi tiết: kỹ thuật viên thấy nút sửa nhưng không thấy nút hủy, nhân viên tiếp nhận ngược lại.
      */
     public function test_ticket_detail_actions_follow_role(): void
     {
@@ -146,6 +144,6 @@ class RolePermissionTest extends TestCase
     public function test_unknown_role_has_no_abilities(): void
     {
         Http::fake();
-        $this->actingAs($this->makeUser('HACKER'))->get('/tickets/create')->assertForbidden();
+        $this->actingAs($this->makeUser('HACKER'))->post('/tickets', $this->formData())->assertForbidden();
     }
 }

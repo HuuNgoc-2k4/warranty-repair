@@ -1,21 +1,23 @@
 @extends('layouts.app')
 @section('title', 'Đăng nhập')
 @section('content')
-    <div class="max-w-sm mx-auto mt-6 sm:mt-16 bg-white rounded-lg shadow p-5">
-        <h1 class="text-xl font-semibold mb-4">Đăng nhập nhân viên</h1>
-        <form method="POST" action="{{ url('/login') }}" class="space-y-4">
+    <div class="max-w-sm mx-auto mt-8 sm:mt-20">
+        <div class="flex flex-col items-center gap-3 mb-6 font-semibold text-lg">
+            @include('layouts.partials.logo', ['class' => 'size-14'])
+            Bảo hành &amp; sửa chữa
+        </div>
+        <form method="POST" action="{{ url('/login') }}" class="card p-5 space-y-4">
             @csrf
             <div>
-                <label class="block text-sm mb-1" for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                       class="w-full min-h-11 rounded border border-gray-300 px-3">
+                <label class="label" for="email">Email</label>
+                <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus class="input">
             </div>
             <div>
-                <label class="block text-sm mb-1" for="password">Mật khẩu</label>
-                <input id="password" name="password" type="password" required class="w-full min-h-11 rounded border border-gray-300 px-3">
+                <label class="label" for="password">Mật khẩu</label>
+                <input id="password" name="password" type="password" required class="input">
             </div>
-            <button class="w-full min-h-11 rounded bg-indigo-600 text-white font-medium hover:bg-indigo-700">Đăng nhập</button>
+            <button class="btn btn-primary w-full">Đăng nhập</button>
         </form>
-        <p class="mt-4 text-sm text-center"><a href="{{ route('track') }}" class="text-indigo-700 underline inline-block py-3">Khách hàng: tra cứu phiếu sửa chữa</a></p>
+        <p class="mt-4 text-sm text-center"><a href="{{ route('track') }}" class="text-indigo-700 inline-block py-3">Khách hàng tra cứu phiếu bảo hành</a></p>
     </div>
 @endsection
