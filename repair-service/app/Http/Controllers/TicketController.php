@@ -61,7 +61,7 @@ class TicketController extends Controller
     public function store(Request $request): JsonResponse
     {
         // 1. Gom dữ liệu: Idempotency-Key nằm ở header, qty mặc định 1
-        $data = $request->only(['serial', 'customer', 'phone', 'issue', 'part_id', 'qty']);
+        $data = $request->only(['serial', 'customer', 'phone', 'issue', 'part_id', 'qty', 'technician_id', 'technician_name']);
         $data['qty'] = $data['qty'] ?? 1;
         $key = (string) $request->header('Idempotency-Key');
 

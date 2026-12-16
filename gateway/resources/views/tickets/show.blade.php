@@ -4,8 +4,8 @@
     $next = $state?->next() && auth()->user()->can('tickets.status') ? $state->next() : null;
     $canCancel = $ticket['status'] === 'RECEIVED' && auth()->user()->can('tickets.cancel');
     $canReconcile = $ticket['status'] === 'PENDING' && auth()->user()->can('tickets.reconcile');
-    $canAssign = in_array($ticket['status'], ['RECEIVED', 'REPAIRING'], true) && auth()->user()->can('tickets.assign');
-    $canQuote = in_array($ticket['status'], ['RECEIVED', 'REPAIRING', 'DONE'], true) && auth()->user()->can('tickets.quote');
+    // Bắt đầu sửa thì hỏi phí công trong hộp xác nhận (chỉ người có quyền báo giá)
+    $startWithFee = ($next['status'] ?? null) === TicketStatus::REPAIRING->value && auth()->user()->can('tickets.quote');
     $money = fn ($amount) => number_format((int) $amount, 0, ',', '.').' ₫';
     $time = fn ($value) => \Carbon\Carbon::parse($value)->timezone(config('app.timezone'))->format('d/m/Y H:i');
     $createdAt = $ticket['events'][0]['created_at'] ?? null;
@@ -49,7 +49,7 @@
                 @endif
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($next)
-                        <button class="btn btn-primary grow sm:grow-0 px-5">@include('layouts.partials.icon', ['name' => \App\Enums\TicketStatus::from($next['status'])->icon(), 'class' => 'size-4']) {{ $next['label'] }}</button>
+                        <button @if ($startWithFee) type="button" data-open="start-repair" @endif class="btn btn-primary grow sm:grow-0 px-5">@include('layouts.partials.icon', ['name' => \App\Enums\TicketStatus::from($next['status'])->icon(), 'class' => 'size-4']) {{ $next['label'] }}</button>
                     @endif
                     @if ($canCancel)
                         <button formaction="{{ route('tickets.cancel', $ticket['id']) }}" data-confirm="Hủy phiếu bảo hành #{{ $ticket['id'] }}?" data-confirm-text="Linh kiện đã giữ sẽ được trả về kho." data-confirm-label="Hủy phiếu bảo hành" data-danger class="btn btn-danger grow sm:grow-0">Hủy phiếu bảo hành</button>
@@ -58,6 +58,26 @@
             </form>
         @endif
     </div>
+
+    @if ($startWithFee)
+        <x-modal id="start-repair" title="Bắt đầu sửa">
+            <form method="POST" action="{{ route('tickets.status', $ticket['id']) }}" class="flex flex-col min-h-0 flex-1">
+                @csrf
+                <input type="hidden" name="status" value="{{ TicketStatus::REPAIRING->value }}">
+                <div class="p-4 space-y-3">
+                    <p class="text-sm text-slate-600">Xác nhận bắt đầu sửa phiếu bảo hành #{{ $ticket['id'] }}. Nhập phí công dự kiến, có thể sửa lại sau.</p>
+                    <div>
+                        <label class="label" for="start-labor-fee">Phí công</label>
+                        <div class="relative"><input id="start-labor-fee" name="labor_fee" type="number" inputmode="numeric" min="0" step="1000" required value="{{ $laborCost }}" class="input pr-10"><span class="suffix">₫</span></div>
+                    </div>
+                </div>
+                <div class="flex gap-2 justify-end p-4 border-t border-slate-100">
+                    <button type="button" data-close class="btn">Đóng</button>
+                    <button class="btn btn-primary">Bắt đầu sửa</button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 
     <div class="grid lg:grid-cols-3 gap-4 items-start">
         <div class="lg:col-span-2 space-y-4 min-w-0">
@@ -147,14 +167,6 @@
                     @endisset
                     <div class="flex items-center justify-between gap-3"><dt class="flex items-center gap-2 text-slate-500"><span class="size-2 rounded-full bg-sky-400"></span>Phí công</dt><dd>{{ $money($laborCost) }}</dd></div>
                 </dl>
-                @if ($canQuote)
-                    <form method="POST" action="{{ route('tickets.quote', $ticket['id']) }}" class="mt-4 pt-4 border-t border-slate-100 space-y-2">
-                        @csrf
-                        <label class="label" for="labor_fee">Phí công</label>
-                        <div class="relative"><input id="labor_fee" name="labor_fee" type="number" inputmode="numeric" min="0" step="1000" required value="{{ $laborCost }}" class="input pr-10"><span class="suffix">₫</span></div>
-                        <button class="btn w-full">Cập nhật phí công</button>
-                    </form>
-                @endif
             </section>
 
             <section class="card p-4 sm:p-5">
@@ -168,18 +180,6 @@
                         <p class="text-slate-500">Chưa phân công</p>
                     @endif
                 </div>
-                @if ($canAssign)
-                    <form method="POST" action="{{ route('tickets.assign', $ticket['id']) }}" class="mt-4 pt-4 border-t border-slate-100 space-y-2">
-                        @csrf
-                        <select name="technician_id" required aria-label="Kỹ thuật viên" class="input">
-                            <option value="">Chọn kỹ thuật viên</option>
-                            @foreach ($technicians as $technician)
-                                <option value="{{ $technician->id }}" @selected(($ticket['technician_id'] ?? null) === $technician->id)>{{ $technician->name }}</option>
-                            @endforeach
-                        </select>
-                        <button class="btn w-full">Phân công</button>
-                    </form>
-                @endif
             </section>
         </div>
     </div>

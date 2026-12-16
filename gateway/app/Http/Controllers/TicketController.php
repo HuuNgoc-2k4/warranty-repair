@@ -40,8 +40,9 @@ class TicketController extends Controller
             $status = null;
         }
 
-        // 2. Lấy danh sách (mine=1: chỉ phiếu được giao cho người đang đăng nhập), dịch vụ lỗi thì vẫn hiện trang kèm thông báo
-        $mine = $request->boolean('mine');
+        // 2. Lấy danh sách (mine=1: chỉ phiếu được giao cho người đang đăng nhập, kỹ thuật viên luôn chỉ thấy phiếu của mình), dịch vụ lỗi thì vẫn hiện trang kèm thông báo
+        $restricted = $this->seesOnlyAssigned();
+        $mine = $restricted || $request->boolean('mine');
         try {
             $tickets = $this->services->tickets($status, $mine ? (int) auth()->id() : null);
         } catch (ServiceException $e) {
@@ -49,9 +50,10 @@ class TicketController extends Controller
             session()->now('error', $e->getMessage());
         }
 
-        // 3. Số phiếu theo trạng thái cho thanh tổng quan. Chỉ hỏi khi danh sách vừa lấy được, tránh gọi thêm vào Repair đang lỗi
+        // 3. Số phiếu theo trạng thái cho thanh tổng quan. Chỉ hỏi khi danh sách vừa lấy được, tránh gọi thêm vào Repair đang lỗi.
+        // Kỹ thuật viên không xem số liệu toàn hệ thống vì danh sách của họ chỉ có phiếu được giao
         $byStatus = null;
-        if (!session()->has('error')) {
+        if (!$restricted && !session()->has('error')) {
             try {
                 $byStatus = $this->services->stats()['by_status'] ?? null;
             } catch (ServiceException) {
@@ -77,6 +79,8 @@ class TicketController extends Controller
             'tickets' => $tickets,
             'status' => $status,
             'mine' => $mine,
+            'restricted' => $restricted,
+            'technicians' => auth()->user()->can(UserRole::ABILITY_CREATE_TICKET) ? $this->users->technicians() : collect(),
             'counts' => is_array($byStatus) ? $byStatus : null,
             'devices' => $devices,
             'parts' => $parts,
@@ -91,10 +95,16 @@ class TicketController extends Controller
     public function store(Request $request): RedirectResponse
     {
         // 1. Validate dữ liệu
-        $input = $request->only(['idempotency_key', 'serial', 'customer', 'phone', 'issue', 'part_id', 'qty']);
+        $input = $request->only(['idempotency_key', 'serial', 'customer', 'phone', 'issue', 'part_id', 'qty', 'technician_id']);
         $validator = $this->ticketValidator->storeValidator($input);
         if ($validator->fails()) {
             return back()->withInput()->withErrors($validator);
+        }
+
+        // Phiếu phải có người phụ trách ngay từ lúc tạo, tên lấy từ DB gateway chứ không tin dữ liệu form
+        $technician = $this->users->findTechnician((int) $input['technician_id']);
+        if (!$technician) {
+            return back()->withInput()->with('error', 'Kỹ thuật viên không tồn tại.');
         }
 
         // 2. Gọi Repair tạo phiếu
@@ -106,7 +116,9 @@ class TicketController extends Controller
                     'phone' => $input['phone'],
                     'issue' => $input['issue'],
                     'part_id' => (int) $input['part_id'],
-                    'qty' => (int) $input['qty']
+                    'qty' => (int) $input['qty'],
+                    'technician_id' => $technician->id,
+                    'technician_name' => $technician->name
                 ],
                 $input['idempotency_key']
             );
@@ -139,6 +151,7 @@ class TicketController extends Controller
         } catch (ServiceException $e) {
             return redirect()->route('tickets.index')->with('error', $e->getMessage());
         }
+        $this->authorizeAssigned($ticket);
 
         // Thông báo là thông tin phụ: dịch vụ thông báo lỗi thì chỉ ẩn mục này, không làm hỏng trang phiếu
         try {
@@ -157,8 +170,7 @@ class TicketController extends Controller
         return view('tickets.show', [
             'ticket' => $ticket,
             'partName' => $partName,
-            'notifications' => $notifications,
-            'technicians' => auth()->user()->can(UserRole::ABILITY_ASSIGN_TECHNICIAN) ? $this->users->technicians() : collect()
+            'notifications' => $notifications
         ]);
     }
 
@@ -169,15 +181,25 @@ class TicketController extends Controller
      */
     public function changeStatus(Request $request, int $id): RedirectResponse
     {
-        // 1. Validate dữ liệu
-        $input = $request->only(['status']);
+        // 1. Validate dữ liệu (labor_fee là phí công nhập ở hộp xác nhận "Bắt đầu sửa", cần quyền báo giá)
+        $input = $request->only(['status', 'labor_fee']);
         $validator = $this->ticketValidator->statusValidator($input);
         if ($validator->fails()) {
             return back()->with('error', $validator->errors()->first());
         }
+        if ($blocked = $this->guardAssigned($id)) {
+            return $blocked;
+        }
+        $laborFee = ($input['labor_fee'] ?? null) !== null ? (int) $input['labor_fee'] : null;
+        if ($laborFee !== null && !$request->user()->can(UserRole::ABILITY_QUOTE)) {
+            return back()->with('error', 'Bạn không có quyền cập nhật phí công.');
+        }
 
-        // 2. Gọi Repair đổi trạng thái và phản hồi
+        // 2. Chốt phí công trước rồi mới đổi trạng thái, đổi trạng thái lỗi thì phí công vẫn được giữ
         try {
+            if ($laborFee !== null) {
+                $this->services->quoteTicket($id, $laborFee);
+            }
             $this->services->changeStatus($id, $input['status']);
         } catch (ServiceException $e) {
             return back()->with('error', $e->getMessage());
@@ -227,6 +249,9 @@ class TicketController extends Controller
         if ($validator->fails()) {
             return back()->with('error', $validator->errors()->first());
         }
+        if ($blocked = $this->guardAssigned($id)) {
+            return $blocked;
+        }
 
         // 2. Gọi Repair cập nhật phí công và phản hồi
         try {
@@ -272,5 +297,47 @@ class TicketController extends Controller
             $summary['failed'],
             $summary['pending']
         ));
+    }
+
+    /**
+     * Kỹ thuật viên chỉ được thấy và thao tác phiếu được giao cho mình, vai trò khác thấy tất cả.
+     *
+     * @return bool
+     */
+    protected function seesOnlyAssigned(): bool
+    {
+        return auth()->user()->role === UserRole::TECHNICIAN->value;
+    }
+
+    /**
+     * Chặn kỹ thuật viên xem phiếu của người khác (403).
+     *
+     * @param array $ticket
+     * @return void
+     */
+    protected function authorizeAssigned(array $ticket): void
+    {
+        abort_if($this->seesOnlyAssigned() && (int) ($ticket['technician_id'] ?? 0) !== (int) auth()->id(), 403);
+    }
+
+    /**
+     * Với kỹ thuật viên, kiểm tra phiếu có được giao cho mình trước khi thao tác (đổi trạng thái, báo phí công).
+     * Vai trò khác không tốn thêm lời gọi. Trả về redirect lỗi nếu không lấy được phiếu.
+     *
+     * @param int $id
+     * @return RedirectResponse|null
+     */
+    protected function guardAssigned(int $id): ?RedirectResponse
+    {
+        if (!$this->seesOnlyAssigned()) {
+            return null;
+        }
+        try {
+            $this->authorizeAssigned($this->services->ticket($id));
+        } catch (ServiceException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return null;
     }
 }

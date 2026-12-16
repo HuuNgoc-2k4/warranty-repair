@@ -305,4 +305,19 @@ class TicketCreationTest extends TestCase
         $this->getJson("/tickets/{$id}", $this->serviceHeaders())->assertOk()->assertJsonCount(2, 'data.events');
         $this->getJson('/tickets/999', $this->serviceHeaders())->assertStatus(404)->assertJsonPath('error_code', 'ticket_not_found');
     }
+
+    /**
+     * Phân công ngay lúc tạo: phiếu mang kỹ thuật viên và có dòng "Phân công" trong lịch sử, thiếu tên hoặc mã thì 422.
+     */
+    public function test_create_with_technician_assigns_immediately(): void
+    {
+        $this->fakeServices();
+
+        $response = $this->createTicket('key-tech', ['technician_id' => 4, 'technician_name' => 'KTV An'])->assertCreated();
+
+        $response->assertJsonPath('data.technician_id', 4)->assertJsonPath('data.technician_name', 'KTV An');
+        $this->assertContains('Phân công cho KTV An', Ticket::query()->find($response->json('data.id'))->events()->pluck('note')->all());
+        $this->createTicket('key-bad', ['technician_id' => 4])->assertStatus(422);
+        $this->createTicket('key-bad2', ['technician_id' => 0, 'technician_name' => 'A'])->assertStatus(422);
+    }
 }

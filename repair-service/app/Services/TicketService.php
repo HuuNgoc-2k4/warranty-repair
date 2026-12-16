@@ -74,16 +74,17 @@ class TicketService
     }
 
     /**
-     * Tra cứu công khai cho khách: phải khớp cả mã phiếu lẫn số điện thoại. Sai mã và sai số điện thoại
-     * cùng trả một lỗi 404 để không dò được mã phiếu nào tồn tại. Chỉ trả thông tin tối thiểu,
-     * không có ghi chú nội bộ (phân công, phí công) và không có thông tin khách khác.
+     * Tra cứu công khai cho khách bằng mã phiếu, số điện thoại hoặc cả hai (cả hai thì phải cùng khớp).
+     * Chỉ có số điện thoại thì trả các phiếu gần nhất của số đó. Không có kết quả luôn cùng một lỗi 404,
+     * dù sai mã hay sai số điện thoại. Chỉ trả thông tin tối thiểu, không có ghi chú nội bộ
+     * (phân công, phí công) và không có thông tin khách.
      *
-     * @param int $id
-     * @param string $phone
-     * @return array{id: int, status: string, in_warranty: bool, total_fee: int, timeline: array}
+     * @param int|null $id
+     * @param string|null $phone
+     * @return array<int, array{id: int, status: string, in_warranty: bool, total_fee: int, timeline: array}>
      * @throws BusinessException
      */
-    public function lookup(int $id, string $phone): array
+    public function lookup(?int $id, ?string $phone): array
     {
         $digits = $phone !== null ? $this->digitsOf($phone) : null;
         if ($id !== null) {
@@ -260,6 +261,9 @@ class TicketService
             return $this->replay($this->tickets->findByKey($key), $hash);
         }
         $this->tickets->addEvent($ticket, null, TicketStatus::PENDING->value, 'Tạo phiếu');
+        if ($ticket->technician_id) {
+            $this->tickets->addEvent($ticket, TicketStatus::PENDING->value, TicketStatus::PENDING->value, "Phân công cho {$ticket->technician_name}");
+        }
 
         return ['ticket' => $this->reserveParts($ticket, $simulate), 'created' => true];
     }

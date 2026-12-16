@@ -37,6 +37,7 @@ Nguyên tắc chính:
 - Vòng đời phiếu: `RECEIVED → REPAIRING → DONE → RETURNED`, hủy phiếu (chỉ khi mới tiếp nhận) trả linh kiện về kho.
 - Chống gửi trùng, xử lý timeout/trạng thái chưa rõ, đối soát phiếu `PENDING`.
 - Giao diện tạm cho nhân viên: đăng nhập, danh sách, tạo phiếu, chi tiết và thao tác, tồn kho.
+- Tạo phiếu bắt buộc chọn kỹ thuật viên phụ trách. Kỹ thuật viên chỉ thấy và thao tác các phiếu được giao cho mình, quản trị và tiếp nhận thấy tất cả.
 - Lịch sử xuất nhập kho theo từng linh kiện (ai, khi nào, phiếu nào), nhập thêm hàng kèm ghi chú và cảnh báo "Sắp hết" theo ngưỡng của từng linh kiện. Ba thẻ thống kê ở trang kho bấm để lọc.
 - Thông báo bất đồng bộ: mỗi lần phiếu đổi trạng thái, Repair ghi một sự kiện vào outbox cùng giao dịch, tiến trình relay gửi sang `notification-service`, nơi gửi tin qua bot Telegram. Dịch vụ thông báo chết thì phiếu vẫn xử lý bình thường, sự kiện chờ và được gửi lại, không gửi trùng.
 - Khách tra cứu phiếu không cần đăng nhập tại `/track` (nhập mã phiếu hoặc số điện thoại, một trong hai là đủ, giới hạn 10 lần/phút): chỉ thấy trạng thái, chi phí và mốc thời gian, không thấy ghi chú nội bộ, không khớp thì báo "không tìm thấy". Tra bằng số điện thoại ra tối đa 10 phiếu mới nhất.

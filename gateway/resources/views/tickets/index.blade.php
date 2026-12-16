@@ -47,7 +47,9 @@
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">@include('layouts.partials.icon', ['name' => 'search', 'class' => 'size-4'])</span>
             <input type="search" data-filter="#ticket-list" placeholder="Mã, serial, tên, SĐT" class="input pl-9" aria-label="Tìm phiếu bảo hành">
         </div>
+        @unless ($restricted)
         <a href="{{ route('tickets.index', $query($status, !$mine)) }}" class="btn {{ $mine ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : '' }}">@include('layouts.partials.icon', ['name' => 'user', 'class' => 'size-4']) Của tôi</a>
+        @endunless
     </div>
 
     @if ($pendingCount > 0)
@@ -113,6 +115,16 @@
                     <div>
                         <label class="label" for="issue">Mô tả lỗi</label>
                         <textarea id="issue" name="issue" rows="2" required maxlength="2000" class="input">{{ old('issue') }}</textarea>
+                    </div>
+                    <div>
+                        <label class="label" for="technician_id">Kỹ thuật viên phụ trách</label>
+                        <select id="technician_id" name="technician_id" required class="input">
+                            <option value="">Chọn kỹ thuật viên</option>
+                            @foreach ($technicians as $technician)
+                                <option value="{{ $technician->id }}" @selected((string) old('technician_id') === (string) $technician->id)>{{ $technician->name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="hint">Chỉ kỹ thuật viên được chọn mới thấy phiếu này.</p>
                     </div>
                     <div class="grid grid-cols-3 gap-4">
                         <div class="col-span-2">

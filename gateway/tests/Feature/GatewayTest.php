@@ -96,6 +96,7 @@ class GatewayTest extends TestCase
      */
     public function test_store_ticket_forwards_idempotency_key(): void
     {
+        $this->makeTechnician();
         Http::fake(['repair.test/*' => Http::response(['data' => $this->ticketData()], 201)]);
 
         $this->actingAs($this->makeUser())
@@ -105,7 +106,9 @@ class GatewayTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://repair.test/tickets'
             && $request->hasHeader('Idempotency-Key', 'key-123')
-            && $request['part_id'] === 1);
+            && $request['part_id'] === 1
+            && $request['technician_id'] === self::TECHNICIAN_ID
+            && $request['technician_name'] === 'KTV An');
     }
 
     /**
@@ -113,6 +116,7 @@ class GatewayTest extends TestCase
      */
     public function test_store_ticket_pending_shows_warning(): void
     {
+        $this->makeTechnician();
         Http::fake(['repair.test/*' => Http::response(['message' => 'Chưa xác định được kết quả.', 'data' => $this->ticketData(['status' => 'PENDING'])], 202)]);
 
         $this->actingAs($this->makeUser())->post('/tickets', $this->formData())
@@ -125,6 +129,7 @@ class GatewayTest extends TestCase
      */
     public function test_store_ticket_business_error_drops_idempotency_key(): void
     {
+        $this->makeTechnician();
         Http::fake(['repair.test/*' => Http::response(['message' => 'Không đủ linh kiện trong kho.', 'error_code' => 'out_of_stock'], 409)]);
 
         $this->actingAs($this->makeUser())->from('/tickets')->post('/tickets', $this->formData())
@@ -139,6 +144,7 @@ class GatewayTest extends TestCase
      */
     public function test_store_ticket_connection_error_keeps_idempotency_key(): void
     {
+        $this->makeTechnician();
         Http::fake(fn () => throw new ConnectionException('timeout'));
 
         $this->actingAs($this->makeUser())->from('/tickets')->post('/tickets', $this->formData())

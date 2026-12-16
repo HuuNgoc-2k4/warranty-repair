@@ -117,7 +117,7 @@ Mọi request tới dịch vụ con cần header `X-Service-Key`. Lỗi trả d�
 
 | Method | Đường dẫn | Kết quả |
 |---|---|---|
-| POST | `/tickets` | Header `Idempotency-Key` bắt buộc, body `{serial, customer, phone, issue, part_id, qty}`. 201 tạo mới, 200 gửi lại, 202 chưa rõ kết quả (PENDING), 409 `out_of_stock` / `idempotency_key_conflict`, 422 `device_not_found` / `validation_failed`, 503 `warranty_unavailable` / `inventory_unavailable` |
+| POST | `/tickets` | Header `Idempotency-Key` bắt buộc, body `{serial, customer, phone, issue, part_id, qty, technician_id?, technician_name?}` (có kỹ thuật viên thì phiếu được phân công ngay lúc tạo, gateway luôn gửi kèm). 201 tạo mới, 200 gửi lại, 202 chưa rõ kết quả (PENDING), 409 `out_of_stock` / `idempotency_key_conflict`, 422 `device_not_found` / `validation_failed`, 503 `warranty_unavailable` / `inventory_unavailable` |
 | GET | `/stats` | Số liệu dashboard: `total`, `by_status` (đủ mọi trạng thái), `in_warranty`, `out_of_warranty`, `created_today`, `top_parts` (`[{part_id, qty}]`, chỉ tính phiếu đã giữ được linh kiện) |
 | GET | `/tickets?status=&technician_id=` | Danh sách (mới nhất trước, tối đa 100), mỗi phiếu có `unit_price`, `labor_fee`, `technician_*` và `total_fee` |
 | GET | `/tickets/{id}` | Chi tiết kèm `events` |

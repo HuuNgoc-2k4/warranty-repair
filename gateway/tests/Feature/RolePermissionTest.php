@@ -43,7 +43,8 @@ class RolePermissionTest extends TestCase
         foreach (UserRole::cases() as $role) {
             $this->actingAs($this->makeUser($role->value));
             $this->get('/tickets')->assertOk();
-            $this->get('/tickets/7')->assertOk();
+            // Kỹ thuật viên chỉ xem được phiếu giao cho mình, phiếu này chưa giao cho ai nên bị chặn
+            $this->get('/tickets/7')->assertStatus($role === UserRole::TECHNICIAN ? 403 : 200);
             $this->get('/inventory')->assertOk();
             auth()->logout();
             User::query()->delete();
@@ -56,6 +57,7 @@ class RolePermissionTest extends TestCase
     public function test_staff_permissions(): void
     {
         $this->fakeAllServices();
+        $this->makeTechnician();
         $this->actingAs($this->makeUser('STAFF'));
 
         $this->post('/tickets', $this->formData())->assertRedirect(route('tickets.show', 7));
@@ -69,7 +71,7 @@ class RolePermissionTest extends TestCase
      */
     public function test_technician_permissions(): void
     {
-        Http::fake(['*' => Http::response(['data' => $this->ticketData()])]);
+        Http::fake(['*' => $this->ticketAssignedToMe()]);
         $this->actingAs($this->makeUser('TECHNICIAN'));
 
         $this->post('/tickets/7/status', ['status' => 'REPAIRING'])->assertSessionHas('success');
@@ -84,6 +86,7 @@ class RolePermissionTest extends TestCase
     public function test_admin_can_do_everything(): void
     {
         $this->fakeAllServices();
+        $this->makeTechnician();
         $this->actingAs($this->makeUser('ADMIN'));
 
         $this->post('/tickets', $this->formData())->assertRedirect(route('tickets.show', 7));
@@ -127,7 +130,7 @@ class RolePermissionTest extends TestCase
     public function test_ticket_detail_actions_follow_role(): void
     {
         Http::fake([
-            'repair.test/*' => Http::response(['data' => $this->ticketData()]),
+            'repair.test/*' => $this->ticketAssignedToMe(),
             'notification.test/*' => Http::response(['data' => []])
         ]);
 

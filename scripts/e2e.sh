@@ -83,8 +83,10 @@ check "tổng quan 200" "$(status_of "$GATEWAY/dashboard")" 200
 check "danh sách phiếu 200" "$(status_of "$GATEWAY/tickets")" 200
 check "trang kho 200" "$(status_of "$GATEWAY/inventory")" 200
 CREATE_TOKEN=$(token /tickets)
+# Phiếu phải giao cho một kỹ thuật viên ngay khi tạo: lấy mã trong danh sách chọn của popup tạo phiếu
+TECH_ID=$(curl -s -b "$JAR" -c "$JAR" "$GATEWAY/tickets" | sed -n 's/.*<option value="\([0-9][0-9]*\)"[^>]*>Kỹ thuật viên<.*/\1/p' | head -1)
 KEY="ui-$RUN"
-SUBMIT=(-d "_token=$CREATE_TOKEN" -d "idempotency_key=$KEY" -d 'serial=SN-LAP-001' -d 'customer=Tran Thi B' -d 'phone=0912345678' -d 'issue=Khong len nguon' -d 'part_id=2' -d 'qty=1')
+SUBMIT=(-d "_token=$CREATE_TOKEN" -d "idempotency_key=$KEY" -d "technician_id=$TECH_ID" -d 'serial=SN-LAP-001' -d 'customer=Tran Thi B' -d 'phone=0912345678' -d 'issue=Khong len nguon' -d 'part_id=2' -d 'qty=1')
 LOCATION=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" "${SUBMIT[@]}" "$GATEWAY/tickets")
 check "tạo phiếu qua UI chuyển tới trang chi tiết" "$(echo "$LOCATION" | grep -cE '/tickets/[0-9]+$')" 1
 LOCATION2=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" "${SUBMIT[@]}" "$GATEWAY/tickets")
@@ -104,6 +106,8 @@ trap 'rm -f "$JAR" "$TECH_JAR" "$ADMIN_JAR"' EXIT
 login_as "$TECH_JAR" technician1@gmail.com
 login_as "$ADMIN_JAR" admin@gmail.com
 check "kỹ thuật viên xem danh sách 200" "$(code_with "$TECH_JAR" "$GATEWAY/tickets")" 200
+check "kỹ thuật viên xem được phiếu được giao (200)" "$(code_with "$TECH_JAR" "$LOCATION")" 200
+check "kỹ thuật viên không xem được phiếu chưa giao cho mình (403)" "$(code_with "$TECH_JAR" "$GATEWAY/tickets/$T1")" 403
 check "kỹ thuật viên không tạo phiếu (403)" "$(code_with "$TECH_JAR" -d "_token=$(csrf_of "$TECH_JAR" /tickets)" "$GATEWAY/tickets")" 403
 check "kỹ thuật viên không hủy phiếu (403)" "$(code_with "$TECH_JAR" -d "_token=$(csrf_of "$TECH_JAR" /tickets)" "$GATEWAY/tickets/$T1/cancel")" 403
 check "nhân viên tiếp nhận không đối soát (403)" "$(code_with "$JAR" -d "_token=$(csrf_of "$JAR" /tickets)" "$GATEWAY/tickets/reconcile")" 403

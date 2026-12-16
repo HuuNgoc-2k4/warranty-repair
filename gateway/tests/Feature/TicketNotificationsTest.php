@@ -18,7 +18,7 @@ class TicketNotificationsTest extends TestCase
     public function test_ticket_page_lists_notifications(): void
     {
         Http::fake([
-            'repair.test/*' => Http::response(['data' => $this->ticketData()]),
+            'repair.test/*' => $this->ticketAssignedToMe(),
             'notification.test/*' => Http::response(['data' => [
                 ['message' => 'Phiếu #7 (SN-OK) của Nguyễn Văn A: Đang sửa', 'status' => 'SENT', 'created_at' => '2026-12-17T02:00:00Z'],
                 ['message' => 'Phiếu #7 (SN-OK) của Nguyễn Văn A: Đã tiếp nhận', 'status' => 'FAILED', 'created_at' => '2026-12-17T01:00:00Z']

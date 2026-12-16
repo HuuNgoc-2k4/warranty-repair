@@ -23,9 +23,14 @@ class TicketValidator
             'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'issue' => 'required|string|max:2000',
             'part_id' => 'required|integer|min:1',
-            'qty' => 'required|integer|min:1|max:100'
+            'qty' => 'required|integer|min:1|max:100',
+            // Phân công ngay lúc tạo (không bắt buộc ở Repair, gateway mới là nơi bắt buộc chọn kỹ thuật viên)
+            'technician_id' => 'nullable|required_with:technician_name|integer|min:1',
+            'technician_name' => 'nullable|required_with:technician_id|string|max:120'
         ], [
             'idempotency_key.required' => 'Thiếu header Idempotency-Key.',
+            'technician_id.required_with' => 'Thiếu kỹ thuật viên.',
+            'technician_name.required_with' => 'Thiếu tên kỹ thuật viên.',
             'serial.required' => 'Thiếu số serial.',
             'customer.required' => 'Thiếu tên khách hàng.',
             'phone.required' => 'Thiếu số điện thoại.',

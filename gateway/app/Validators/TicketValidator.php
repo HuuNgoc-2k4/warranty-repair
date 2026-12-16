@@ -23,8 +23,11 @@ class TicketValidator
             'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'issue' => 'required|string|max:2000',
             'part_id' => 'required|integer|min:1',
-            'qty' => 'required|integer|min:1|max:100'
+            'qty' => 'required|integer|min:1|max:100',
+            'technician_id' => 'required|integer|min:1'
         ], [
+            'technician_id.required' => 'Vui lòng chọn kỹ thuật viên phụ trách.',
+            'technician_id.integer' => 'Kỹ thuật viên không hợp lệ.',
             'serial.required' => 'Vui lòng chọn thiết bị.',
             'customer.required' => 'Vui lòng nhập tên khách hàng.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
@@ -42,10 +45,15 @@ class TicketValidator
     public function statusValidator(array $input)
     {
         return Validator::make($input, [
-            'status' => ['required', Rule::in(array_column(TicketStatus::cases(), 'value'))]
+            'status' => ['required', Rule::in(array_column(TicketStatus::cases(), 'value'))],
+            // Phí công gửi kèm khi bắt đầu sửa, không có thì giữ phí hiện tại
+            'labor_fee' => 'nullable|integer|min:0|max:'.self::MAX_LABOR_FEE
         ], [
             'status.required' => 'Thiếu trạng thái mới.',
-            'status.in' => 'Trạng thái không hợp lệ.'
+            'status.in' => 'Trạng thái không hợp lệ.',
+            'labor_fee.integer' => 'Phí công phải là số nguyên (VND).',
+            'labor_fee.min' => 'Phí công không được âm.',
+            'labor_fee.max' => 'Phí công quá lớn.'
         ]);
     }
 

@@ -2,11 +2,14 @@
 
 namespace Tests;
 
+use Illuminate\Support\Facades\Http;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected const TECHNICIAN_ID = 99;
+
     /**
      * @param string $role ADMIN | STAFF | TECHNICIAN
      * @return User
@@ -19,6 +22,30 @@ abstract class TestCase extends BaseTestCase
             'password' => 'password',
             'role' => $role
         ]);
+    }
+
+    /**
+     * Kỹ thuật viên có id cố định 99, trùng technician_id mặc định của formData() để test tạo phiếu.
+     *
+     * @return User
+     */
+    protected function makeTechnician(): User
+    {
+        $user = new User(['name' => 'KTV An', 'email' => 'ktv-an@gmail.com', 'password' => 'password', 'role' => 'TECHNICIAN']);
+        $user->forceFill(['id' => self::TECHNICIAN_ID])->save();
+
+        return $user;
+    }
+
+    /**
+     * Phản hồi Repair giả luôn giao phiếu cho người đang đăng nhập (để test thao tác của kỹ thuật viên).
+     *
+     * @param array $overrides
+     * @return \Closure
+     */
+    protected function ticketAssignedToMe(array $overrides = []): \Closure
+    {
+        return fn () => Http::response(['data' => $this->ticketData(['technician_id' => auth()->id()] + $overrides)]);
     }
 
     /**
@@ -60,7 +87,8 @@ abstract class TestCase extends BaseTestCase
             'phone' => '0901234567',
             'issue' => 'Màn hình sọc',
             'part_id' => 1,
-            'qty' => 1
+            'qty' => 1,
+            'technician_id' => self::TECHNICIAN_ID
         ];
     }
 }
