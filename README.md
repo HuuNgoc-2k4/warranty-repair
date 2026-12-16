@@ -57,7 +57,7 @@ Cần Docker và Docker Compose.
 docker compose up --build
 ```
 
-Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000. MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
+Mô hình nginx + php-fpm: mỗi app một container php-fpm (`*-app`), một nginx chung (`web`) mở các cổng 8000–8003. Lần đầu mỗi container tự tạo `.env`, cài `vendor`, chạy migrate và seed. Mở http://localhost:8000 (cổng 8000 bị trùng thì đặt `GATEWAY_PORT=8100` trong `.env` ở thư mục gốc, hoặc chạy `GATEWAY_PORT=8100 docker compose up -d`). MySQL chỉ nằm trong mạng Docker. Dừng và xóa dữ liệu: `docker compose down -v`.
 
 Công khai ra Internet bằng Cloudflare Tunnel: chỉ trỏ tunnel vào cổng 8000 (gateway), không mở 8001–8003.
 
