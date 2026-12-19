@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhóm 15: Tiếp nhận bảo hành và sửa chữa thiết bị</title>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div id="stage" aria-live="off">
+
+<section id="title" class="scene mat">
+  <h1 class="big" style="left:120px;top:250px;width:980px" data-b="1" data-a="up">Tiếp nhận bảo hành và sửa chữa thiết bị</h1>
+  <p class="lead" style="left:126px;top:690px;width:860px" data-b="1" data-a="up" data-d="350">Xây dựng theo kiến trúc hướng dịch vụ</p>
+  <div class="ticket" style="left:1200px;top:130px;width:560px;height:720px;--r:3deg" data-b="1" data-a="drop">
+    <div class="tk-no">Nhóm 15</div>
+    <dl class="tk-rows">
+      <div data-b="2" data-a="fade"><dt>Thành viên</dt><dd>Phạm Hữu Ngọc</dd></div>
+      <div data-b="2" data-a="fade" data-d="200"><dt>Thành viên</dt><dd>Đỗ Duy Sáng</dd></div>
+      <div data-b="2" data-a="fade" data-d="400"><dt>Thành viên</dt><dd>Phí Minh Quân</dd></div>
+      <div data-b="2" data-a="fade" data-d="1800"><dt>Giảng viên</dt><dd>ThS. Trần Trung</dd></div>
+    </dl>
+    <div class="stamp" style="right:34px;bottom:34px;--r:-7deg" data-b="1" data-a="stamp" data-d="1450">Lớp 23CN4</div>
+  </div>
+</section>
+
+<section id="last-part" class="scene mat">
+  <div class="stock" style="left:660px;top:150px" data-b="1" data-a="drop" data-d="300">
+    <span class="stock-name">Mainboard</span>
+    <span class="stock-num"><b data-b="1" data-a="none" data-out="3" data-od="2900">1</b><b class="bad" data-b="3" data-a="pop" data-d="2950">-1</b></span>
+    <span class="stock-note"><i data-b="1" data-a="none" data-out="3" data-od="2900">còn trong kho</i><i class="bad" data-b="3" data-a="fade" data-d="2950">kho bị âm</i></span>
+  </div>
+  <div class="ticket small" style="left:110px;top:300px;width:450px;height:440px;--r:-3deg" data-b="2" data-a="left" data-d="200">
+    <div class="tk-no">Quầy 1</div>
+    <p class="tk-text">Cần 1 mainboard cho khách A</p>
+    <p class="tk-ok" data-b="3" data-a="pop" data-d="900">Thấy còn 1, nhận máy</p>
+  </div>
+  <div class="ticket small" style="left:1360px;top:300px;width:450px;height:440px;--r:3deg" data-b="2" data-a="right" data-d="450">
+    <div class="tk-no">Quầy 2</div>
+    <p class="tk-text">Cần 1 mainboard cho khách B</p>
+    <p class="tk-ok" data-b="3" data-a="pop" data-d="1100">Thấy còn 1, nhận máy</p>
+  </div>
+</section>
+
+<section id="failures" class="scene paper">
+  <h2 style="left:120px;top:90px;width:1500px" data-b="1" data-a="up">Một lần lập phiếu, bốn chỗ có thể hỏng</h2>
+  <svg class="full" viewBox="0 0 1920 1080" aria-hidden="true"><path class="route" pathLength="1" d="M250 420H1670" data-b="1" data-a="draw" data-d="300"/></svg>
+  <div class="stop" style="left:100px" data-b="1" data-a="fade" data-d="500"><i class="node" data-hot="2">1</i><h3>Bấm nút</h3><p data-b="2" data-a="up">Bấm hai lần, sinh ra hai phiếu</p></div>
+  <div class="stop" style="left:560px" data-b="1" data-a="fade" data-d="800"><i class="node" data-hot="1">2</i><h3>Giữ linh kiện</h3><p>Hai quầy tranh nhau món cuối cùng</p></div>
+  <div class="stop" style="left:1020px" data-b="1" data-a="fade" data-d="1100"><i class="node" data-hot="3">3</i><h3>Chờ kho trả lời</h3><p data-b="3" data-a="up">Đã giữ xong, nhưng câu trả lời không về</p></div>
+  <div class="stop" style="left:1480px" data-b="1" data-a="fade" data-d="1400"><i class="node" data-hot="4">4</i><h3>Hủy phiếu</h3><p data-b="4" data-a="up">Linh kiện phải về kho đúng một lần</p></div>
+</section>
+
+<section id="boundaries" class="scene mat">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Ai quyết định quy tắc, người đó giữ dữ liệu</h2>
+  <div class="svc-slot" style="left:120px" data-b="1" data-a="fade" data-d="900"></div><div class="svc-slot" style="left:550px" data-b="1" data-a="fade" data-d="1100"></div><div class="svc-slot" style="left:980px" data-b="1" data-a="fade" data-d="1300"></div><div class="svc-slot" style="left:1410px" data-b="1" data-a="fade" data-d="1500"></div>
+  <div class="svc" style="left:120px" data-b="2" data-a="drop"><h3>Bảo hành</h3><p>Còn được sửa miễn phí không?</p><small>Thiết bị, các lần sửa</small></div>
+  <div class="svc" style="left:550px" data-b="3" data-a="drop"><h3>Sửa chữa</h3><p>Phiếu đang ở bước nào?</p><small>Phiếu, lịch sử, hộp thư đi</small></div>
+  <div class="svc" style="left:980px" data-b="4" data-a="drop"><h3>Kho</h3><p>Còn linh kiện để giữ không?</p><small>Linh kiện, lượt giữ, sổ xuất nhập</small></div>
+  <div class="svc" style="left:1410px" data-b="5" data-a="drop"><h3>Thông báo</h3><p>Đã báo tin cho khách chưa?</p><small>Thông báo, kết quả gửi</small></div>
+</section>
+
+<section id="architecture" class="scene mat">
+  <svg class="full" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
+      <marker id="ahy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffc81e"/></marker>
+    </defs>
+    <path class="wire" d="M230 480H398" data-b="1" data-a="fade" data-d="300"/>
+    <g data-b="3" data-a="fade">
+      <path class="wire" d="M700 440L958 220"/><path class="wire" d="M700 480H958"/><path class="wire" d="M700 520L958 750"/>
+      <path class="wire" d="M550 388V70H1650V388"/>
+      <path class="wire" d="M1120 388V302"/><path class="wire" d="M1120 572V668"/>
+      <circle r="9" class="pulse"><animateMotion dur="1.5s" repeatCount="indefinite" path="M700 480H958"/></circle>
+      <circle r="9" class="pulse"><animateMotion dur="1.5s" begin="0.5s" repeatCount="indefinite" path="M1120 388V302"/></circle>
+      <circle r="9" class="pulse"><animateMotion dur="1.5s" begin="0.9s" repeatCount="indefinite" path="M1120 572V668"/></circle>
+    </g>
+    <g data-b="4" data-a="fade">
+      <path class="wire async" d="M1282 480H1508"/>
+      <circle r="10" class="pulse y"><animateMotion dur="2.4s" repeatCount="indefinite" path="M1282 480H1508"/></circle>
+    </g>
+  </svg>
+  <div class="people" style="left:60px;top:350px" data-b="1" data-a="left"><span>Khách</span><span>Nhân viên</span><span>Kỹ thuật viên</span></div>
+  <div class="box gate" style="left:400px;top:390px" data-b="1" data-a="drop"><h3>Gateway</h3><code>wr_gateway</code></div>
+  <div class="box" style="left:960px;top:120px" data-b="2" data-a="drop" data-d="200"><h3>Bảo hành</h3><code>wr_warranty</code></div>
+  <div class="box" style="left:960px;top:390px" data-b="2" data-a="drop" data-d="400"><h3>Sửa chữa</h3><code>wr_repair</code></div>
+  <div class="box" style="left:960px;top:670px" data-b="2" data-a="drop" data-d="600"><h3>Kho</h3><code>wr_inventory</code></div>
+  <div class="box" style="left:1510px;top:390px;width:330px" data-b="2" data-a="drop" data-d="800"><h3>Thông báo</h3><code>wr_notification</code></div>
+  <p class="tag" style="left:1180px;top:595px" data-b="3" data-a="fade" data-d="600">chờ tối đa 3 giây</p>
+  <p class="tag y" style="left:1300px;top:500px" data-b="4" data-a="fade" data-d="600">gửi sau</p>
+</section>
+
+<section id="create" class="scene paper">
+  <div class="lane" style="top:90px"><b>Bảo hành</b></div>
+  <div class="lane mid" style="top:360px"><b>Sửa chữa</b></div>
+  <div class="lane" style="top:660px"><b>Kho</b></div>
+  <svg class="full" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10211e"/></marker></defs>
+    <path class="ink" d="M420 420V235" data-b="1" data-a="fade" data-d="1300"/>
+    <path class="ink" d="M600 235V420" data-b="1" data-a="fade" data-d="2600"/>
+    <path class="ink" d="M1160 590V705" data-b="3" data-a="fade"/>
+    <path class="ink" d="M1400 705V590" data-b="4" data-a="fade"/>
+  </svg>
+  <p class="say" style="left:360px;top:150px" data-b="1" data-a="fade" data-d="1500">Máy còn hạn không?</p>
+  <p class="say" style="left:560px;top:435px" data-b="1" data-a="fade" data-d="2800">Còn hạn</p>
+  <div class="ticket small" style="left:800px;top:395px;width:290px;height:190px;--r:-2deg" data-b="2" data-a="drop"><div class="tk-no">Phiếu #42</div>
+    <div class="stamp amber" style="left:26px;top:100px;--r:-3deg" data-b="2" data-a="stamp" data-d="850">Đang xử lý</div></div>
+  <p class="say" style="left:980px;top:725px" data-b="3" data-a="fade" data-d="300">Giữ giúp 1 linh kiện</p>
+  <p class="say good" style="left:1430px;top:725px" data-b="4" data-a="fade">Đã giữ</p>
+  <div class="ticket small" style="left:1460px;top:395px;width:330px;height:190px;--r:2deg" data-b="4" data-a="drop" data-d="300"><div class="tk-no">Phiếu #42</div>
+    <div class="stamp green" style="left:26px;top:100px;--r:-3deg" data-b="4" data-a="stamp" data-d="650">Đã tiếp nhận</div></div>
+</section>
+
+<section id="race" class="scene mat">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Kiểm tra và trừ trong cùng một câu lệnh</h2>
+  <pre class="sql" style="left:120px;top:270px;width:800px" data-b="1" data-a="left" data-d="200">UPDATE parts
+SET available = available - 1
+<mark>WHERE id = 3 AND available &gt;= 1</mark></pre>
+  <div id="runners" style="left:1010px;top:270px"></div>
+  <div class="slot" style="left:1560px;top:400px" data-b="1" data-a="fade" data-d="500"><b data-b="1" data-a="none" data-out="3">1</b><span data-b="1" data-a="none" data-out="3">mainboard</span><em data-b="3" data-a="fade" data-d="500">kho còn 0</em></div>
+  <div class="tally" style="left:120px;top:600px" data-b="3" data-a="up" data-d="200"><b class="g">1</b><span>yêu cầu giữ được linh kiện</span></div>
+  <div class="tally" style="left:120px;top:755px" data-b="3" data-a="up" data-d="1900"><b class="r">9</b><span>yêu cầu nhận câu trả lời hết hàng</span></div>
+</section>
+
+<section id="timeout" class="scene mat deep">
+  <div class="box wide" style="left:120px;top:330px" data-b="1" data-a="left"><h3>Sửa chữa</h3><p data-b="1" data-a="none" data-out="5">Phiếu #42 đang xử lý</p></div>
+  <div class="box wide" style="left:1380px;top:330px" data-b="1" data-a="right"><h3>Kho</h3><p data-b="1" data-a="fade" data-d="3000">Đã giữ 1 linh kiện</p></div>
+  <svg class="full" viewBox="0 0 1920 1080" aria-hidden="true"><path class="wire plain" d="M540 430H1380" data-b="1" data-a="fade" data-d="400"/></svg>
+  <div class="msg go" data-b="1" data-a="none" data-out="2">giữ linh kiện</div>
+  <div class="msg lost" data-b="2" data-a="none" data-out="3">đã giữ</div>
+  <div class="clock" style="left:850px;top:120px" data-b="2" data-a="pop" data-out="4"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96"/><circle class="run" cx="110" cy="110" r="96" pathLength="1"/></svg><b>3s</b></div>
+  <div class="choice" style="left:300px;top:610px" data-b="3" data-a="up" data-d="300" data-out="4"><h3>Coi là thất bại</h3><p>Linh kiện bị giữ mãi, không thuộc về phiếu nào</p><i class="x" data-b="3" data-a="stamp" data-d="1200"></i></div>
+  <div class="choice" style="left:1000px;top:610px" data-b="3" data-a="up" data-d="3400" data-out="4"><h3>Gửi lại bừa</h3><p>Kho có thể bị trừ hai lần</p><i class="x" data-b="3" data-a="stamp" data-d="4300"></i></div>
+  <div class="msg ask" data-b="4" data-a="none" data-out="5">lượt giữ T42 có chưa?</div>
+  <div class="msg back" data-b="5" data-a="none">có rồi</div>
+  <p class="verdict" style="left:260px;top:660px;width:1400px" data-b="4" data-a="up">Chưa rõ thì hỏi lại, <span data-b="4" data-a="fade" data-d="1100">không đoán</span></p>
+  <div class="stamp green on-dark" style="left:146px;top:428px;--r:-3deg" data-b="5" data-a="stamp" data-d="900">Đã tiếp nhận</div>
+</section>
+
+<section id="idempotent" class="scene paper">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Gửi lại bao nhiêu lần, kết quả vẫn là một</h2>
+  <div class="half" style="left:120px" data-b="1" data-a="up" data-d="200">
+    <span class="btn">Tạo phiếu bảo hành</span>
+    <div class="keys"><code data-b="1" data-a="pop" data-d="3600">mã a91f</code><code data-b="1" data-a="pop" data-d="3850">mã a91f</code></div>
+    <p class="result" data-b="1" data-a="pop" data-d="5200">Một phiếu duy nhất: #42</p>
+  </div>
+  <div class="half" style="left:1000px" data-b="2" data-a="up">
+    <span class="btn danger">Hủy phiếu bảo hành</span>
+    <div class="keys"><code data-b="2" data-a="pop" data-d="1500">phiếu T42</code><code data-b="2" data-a="pop" data-d="1800">phiếu T42</code></div>
+    <p class="result" data-b="2" data-a="pop" data-d="2800">Kho từ 9 lên 10, dừng ở 10</p>
+  </div>
+</section>
+
+<section id="outbox" class="scene mat">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Báo tin không được cản việc ở quầy</h2>
+  <div class="tx" style="left:120px;top:290px" data-b="1" data-a="left" data-d="900"><span class="tx-name">Một giao dịch</span>
+    <p data-b="1" data-a="left" data-d="2900">Trạng thái mới</p><p data-b="1" data-a="left" data-d="4000">Một dòng lịch sử</p><p class="y" data-b="1" data-a="left" data-d="5200">Một tin chờ gửi</p></div>
+  <svg class="full" viewBox="0 0 1920 1080" aria-hidden="true">
+    <path class="wire async" d="M722 700H928" data-b="2" data-a="fade"/><path class="wire async" d="M1232 700H1428" data-b="2" data-a="fade" data-d="500"/></svg>
+  <div class="box" style="left:930px;top:610px;width:300px" data-b="2" data-a="drop"><h3>Tiến trình nền</h3><code>outbox:relay</code></div>
+  <div class="box" id="notify" style="left:1430px;top:610px;width:370px" data-b="2" data-a="drop" data-d="400"><h3>Thông báo</h3><code>nhận tin</code></div>
+  <div class="letter" data-b="2" data-a="none"></div>
+  <p class="tag r" style="left:1610px;top:535px">gặp sự cố</p>
+  <p class="verdict sm" style="left:930px;top:330px;width:880px" data-b="3" data-a="up" data-d="1400">Tin vẫn còn nguyên, chờ lần gửi sau</p>
+</section>
+
+<section id="product" class="scene light">
+  <div class="cap" data-b="1" data-a="up" data-out="2"><h2>Lập phiếu trong một hộp thoại</h2></div>
+  <div class="cap" data-b="2" data-a="up" data-out="3"><h2>Mỗi phiếu một trang riêng</h2></div>
+  <div class="cap" data-b="3" data-a="up" data-out="4"><h2>Mọi biến động kho đều có dấu vết</h2></div>
+  <div class="cap" data-b="4" data-a="up"><h2>Khách tự tra cứu trên điện thoại</h2></div>
+  <div class="frame pan1" data-b="1" data-a="shot" data-out="2"><img src="img/create.webp" alt="Hộp thoại tạo phiếu bảo hành"></div>
+  <div class="frame pan2" data-b="2" data-a="shot" data-out="3"><img src="img/detail.webp" alt="Trang chi tiết phiếu bảo hành"></div>
+  <div class="frame" data-b="3" data-a="shot" data-out="4"><img src="img/ledger.webp" alt="Sổ xuất nhập của một linh kiện"></div>
+  <div class="phone" data-b="4" data-a="shot"><img src="img/track.webp" alt="Trang tra cứu phiếu trên điện thoại"></div>
+</section>
+
+<section id="degrade" class="scene light">
+  <div class="cap" data-b="1" data-a="up" data-out="3"><h2>Tắt Kho, trang tổng quan vẫn mở</h2></div>
+  <div class="switch" data-b="1" data-a="fade" data-d="300" data-out="3"><i></i><span>Dịch vụ Kho</span></div>
+  <div class="frame" style="height:860px" data-b="1" data-a="shot" data-out="2"><img src="img/dashboard.webp" alt="Trang tổng quan khi đủ dịch vụ"></div>
+  <div class="frame" style="height:784px;top:100px" data-b="2" data-a="shot"><img src="img/dashboard-down.webp" alt="Trang tổng quan khi dịch vụ Kho dừng"></div>
+  <div class="ring" data-b="2" data-a="stamp" data-d="1900"></div>
+  <div class="breaker" data-b="3" data-a="up"><h2>Lỗi 5 lần thì ngắt mạch</h2>
+    <div class="dots"><i data-b="3" data-a="pop" data-d="300"></i><i data-b="3" data-a="pop" data-d="500"></i><i data-b="3" data-a="pop" data-d="700"></i><i data-b="3" data-a="pop" data-d="900"></i><i data-b="3" data-a="pop" data-d="1100"></i></div>
+    <p data-b="3" data-a="up" data-d="3600">Nghỉ 20 giây rồi mới gọi thử lại</p></div>
+</section>
+
+<section id="tests" class="scene paper">
+  <div class="huge" style="left:120px;top:150px" data-b="1" data-a="up" data-d="2500"><b data-count="203" data-cd="2600">203</b><span>bài kiểm thử tự động trên năm ứng dụng</span></div>
+  <div class="num" style="left:1120px;top:130px" data-b="2" data-a="right"><b data-count="60" data-cd="200">60</b><span>kiểm tra xuyên qua các dịch vụ thật</span></div>
+  <div class="num" style="left:1120px;top:390px" data-b="2" data-a="right" data-d="3000"><b data-count="10" data-cd="3200">10</b><span>kiểm tra tình huống tranh chấp</span></div>
+  <div class="num" style="left:1120px;top:650px" data-b="3" data-a="right"><b data-count="114" data-cd="200">114</b><span>kiểm tra hợp đồng API</span></div>
+  <div class="stamp green xl" style="left:200px;top:720px;--r:-6deg" data-b="3" data-a="stamp" data-d="4600">Tất cả đạt</div>
+</section>
+
+<section id="soa" class="scene mat">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Tám nguyên lý SOA: sáu đạt, hai đạt một phần</h2>
+  <ul class="prin" style="left:120px;top:270px">
+    <li data-b="1" data-a="left" data-d="1800">Hợp đồng chuẩn hóa</li><li data-b="1" data-a="left" data-d="2000">Liên kết lỏng</li><li data-b="1" data-a="left" data-d="2200">Trừu tượng hóa</li>
+    <li data-b="1" data-a="left" data-d="2400">Tái sử dụng</li><li data-b="1" data-a="left" data-d="2600">Phi trạng thái</li><li data-b="1" data-a="left" data-d="2800">Khả năng kết hợp</li></ul>
+  <div class="part" style="left:1000px;top:270px" data-b="2" data-a="right" data-d="150"><h3>Tự chủ</h3><p>Còn dùng chung một máy chủ MySQL</p></div>
+  <div class="part" style="left:1000px;top:600px" data-b="2" data-a="right" data-d="450"><h3>Khả năng khám phá</h3><p>Chưa có nơi đăng ký dịch vụ</p></div>
+</section>
+
+<section id="limits" class="scene paper">
+  <h2 style="left:120px;top:90px;width:1600px" data-b="1" data-a="up">Còn thiếu gì, và sẽ làm gì tiếp</h2>
+  <div class="fix" style="top:270px" data-b="1" data-a="left" data-d="1800"><p>Đối soát chạy bằng tay</p><i></i><b>Chạy theo lịch</b></div>
+  <div class="fix" style="top:490px" data-b="2" data-a="left"><p>Mã phiếu tăng dần, dễ đoán</p><i></i><b>Mã tra cứu ngẫu nhiên</b></div>
+  <div class="fix" style="top:710px" data-b="3" data-a="left"><p>Các dịch vụ dùng chung một khóa</p><i></i><b>Mỗi dịch vụ một khóa</b></div>
+</section>
+
+<section id="end" class="scene yellow">
+  <p class="soft first" style="left:120px;top:140px;width:1600px" data-b="1" data-a="up">Phần khó không phải là tách mã nguồn</p>
+  <h1 class="big" style="left:120px;top:300px;width:1640px" data-b="2" data-a="up" data-d="100">Không trả lời không có nghĩa là thất bại</h1>
+  <p class="soft" style="left:120px;top:800px;width:1200px" data-b="2" data-a="fade" data-d="3000">Nhóm 15 xin cảm ơn thầy và các bạn</p>
+</section>
+
+</div>
+
+<div id="caption" hidden><p><span></span></p></div>
+
+<div id="start" role="dialog" aria-label="Bắt đầu trình chiếu">
+  <div>
+    <h1>Tiếp nhận bảo hành và sửa chữa thiết bị</h1>
+    <p id="start-note"></p>
+    <div class="start-btns"><button id="play-voice">Phát có lồng tiếng</button><button id="play-live" class="ghost">Tự thuyết trình</button></div>
+    <p class="hint">Cách: phát hoặc tạm dừng. Mũi tên trái, phải: từng câu. Shift + mũi tên: từng cảnh. C: phụ đề. S: hiệu ứng âm thanh. F: toàn màn hình.</p>
+  </div>
+</div>
+
+<nav id="bar" aria-label="Điều khiển">
+  <button id="b-prev" aria-label="Câu trước">Lùi</button><button id="b-play" aria-label="Phát hoặc tạm dừng">Phát</button><button id="b-next" aria-label="Câu sau">Tới</button>
+  <div id="ticks"></div>
+  <button id="b-cc" aria-pressed="true">Phụ đề</button><button id="b-sfx" aria-pressed="true">Hiệu ứng</button><button id="b-full">Toàn màn hình</button>
+</nav>
+<audio id="voice" preload="auto"></audio>
+<script src="narration.js"></script>
+<script src="audio/manifest.js"></script>
+<script src="sfx.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
